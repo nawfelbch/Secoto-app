@@ -665,6 +665,9 @@ html[data-theme="light"] select optgroup {
 }
 
 .card-section { display: grid; gap: 5px; margin-top: 12px; font-size: 0.9rem; color: var(--text-soft); }
+/* 30/11/2026 : une seule colonne qui ne s'élargit jamais au-delà du bloc (sinon le chat de mission
+   imposait sa largeur minimale et débordait de l'écran sur téléphone). */
+.card-section { grid-template-columns: minmax(0, 1fr); }
 .card-section p { margin: 0; }
 .card-section strong { color: var(--text); font-weight: 600; }
 
