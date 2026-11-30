@@ -121,6 +121,7 @@ import { clientHasCourse } from "./lib/sav";
 import { contactMemorise, telephoneLisible } from "./lib/contactDevis";
 import { estErreurReseau, sessionEnregistree } from "./lib/sessionDurable";
 import { capterRepriseDepuisLien, oublierReprise, repriseDepuisDevis } from "./lib/repriseLien";
+import { commandesEnCours, ongletAtterrissageClient } from "./lib/atterrissageClient";
 import BaremeTransporteur from "./BaremeTransporteur";
 import { carrierRatesStatus } from "./lib/carrierRates";
 import CarteContact, { CarteTransporteur } from "./CarteContact";
@@ -154,7 +155,7 @@ import { DispatchPreferencesPanel, OffersPanel, OfferPopupHost } from "./ondeman
 import EspecesAEncaisser from "./ondemand/EspecesAEncaisser";
 import { eurosEnCentimes } from "./lib/especes";
 import PaiementDirectPanel from "./ondemand/PaiementDirectPanel";
-import { acceptMission, admin as adminOD, adminCarrierMembers, carrierOverview, carrierSuggest, claimAnonQuote, connectOnboarding, declineMission, featureFlags, formatCents, libelleReglement, myOffers, reglementArriveeActif, takeAnonQuote } from "./lib/onDemand";
+import { acceptMission, admin as adminOD, adminCarrierMembers, myOrders, myQuotes, carrierOverview, carrierSuggest, claimAnonQuote, connectOnboarding, declineMission, featureFlags, formatCents, libelleReglement, myOffers, reglementArriveeActif, takeAnonQuote } from "./lib/onDemand";
 import "./ondemand/ondemand.css";
 import {
   buildApplicationRpcPayload,
@@ -1942,6 +1943,9 @@ export default function App() {
 
   const accountRef = useRef(null);
   useEffect(() => { accountRef.current = account; }, [account]);
+  // 30/11/2026 : atterrissage du client (une fois par connexion).
+  const atterrissageFaitRef = useRef(null);
+  const [commandesActivesNb, setCommandesActivesNb] = useState(0);
 
   useEffect(() => {
     if (!account?.id) return;
@@ -1955,6 +1959,7 @@ export default function App() {
     if (!account?.id || !["client", "admin"].includes(String(account.role))) return;
     const token = takeAnonQuote();
     if (!token) return;
+    atterrissageFaitRef.current = account.id;  // le devis repris décide de l'écran
     queueMicrotask(() => setRepriseEnCours(true));
     claimAnonQuote(token)
       .then((quote) => {
@@ -2066,6 +2071,32 @@ export default function App() {
   const onDemandOpen = Boolean(flags.auto_pricing || flags.od_payments);
   const savClient = Boolean(flags.mise_en_relation_v2 && clientDejaCourse);
   const activeClientTab = onDemandOpen && clientTab === "post" ? "ondemand" : clientTab;
+
+  // 30/11/2026 : un client qui revient avec une commande en cours (ou un prix à
+  // réserver) atterrit sur « Mes commandes », pas sur le formulaire vide. On ne
+  // déplace jamais un client qui a déjà changé d'écran (lien, notification).
+  useEffect(() => {
+    if (!account?.id || account.role !== "client" || !onDemandOpen) return undefined;
+    if (atterrissageFaitRef.current === account.id) return undefined;
+    atterrissageFaitRef.current = account.id;
+    let vivant = true;
+    Promise.all([myOrders(), myQuotes()])
+      .then(([orders, quotes]) => {
+        if (!vivant) return;
+        setCommandesActivesNb(commandesEnCours(orders).length);
+        if (ongletAtterrissageClient({ orders, quotes })) setClientTab((t) => (t === "post" ? "orders" : t));
+      })
+      .catch(() => {});
+    return () => { vivant = false; };
+  }, [account?.id, account?.role, onDemandOpen]);
+
+  // Sur « Nouveau transport », rappel des commandes en cours (relu à chaque ouverture).
+  useEffect(() => {
+    if (account?.role !== "client" || activeClientTab !== "ondemand") return undefined;
+    let vivant = true;
+    myOrders().then((orders) => { if (vivant) setCommandesActivesNb(commandesEnCours(orders).length); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [account?.role, activeClientTab]);
 
 
   const actionLocksRef = useRef(new Set());
@@ -4567,11 +4598,14 @@ export default function App() {
             // moyen de déposer une demande.
             ...(onDemandOpen
               ? [
-                { key: "ondemand", label: "Transport à la demande", icon: "plus" },
-                { key: "orders", label: "Mes commandes", icon: "truck" },
+                { key: "ondemand", label: "Nouveau transport", icon: "plus" },
+                { key: "orders", label: "Mes commandes", icon: "truck", count: commandesActivesNb || undefined },
               ]
               : [{ key: "post", label: "Nouvelle course", icon: "plus" }]),
-            { key: "courses", label: "Mes courses", icon: "truck", count: clientMissions.length },
+            // 30/11/2026 : « Mes courses » (missions montées par SECOTO) se confondait avec
+            // « Mes commandes » : on ne l'affiche que s'il contient quelque chose.
+            ...(!onDemandOpen || clientMissions.length > 0
+              ? [{ key: "courses", label: "Mes courses", icon: "truck", count: clientMissions.length }] : []),
             { key: "documents", label: "Mes documents", icon: "inbox", count: docsToSignCount || undefined },
             { key: "paiement", label: "Paiement", icon: "check", count: missionsAwaitingPayment.length || undefined },
             ...(flags.subscriptions ? [{ key: "abonnement", label: "Abonnement pro", icon: "bank" }] : []),
@@ -5094,6 +5128,12 @@ export default function App() {
 
           {activeClientTab === "ondemand" && (
             <section className="layout">
+              {commandesActivesNb > 0 && !devisRepris && (
+                <div className="alert success od-commandes-en-cours">
+                  <span>Vous avez {commandesActivesNb > 1 ? `${commandesActivesNb} commandes en cours` : "une commande en cours"}.</span>
+                  <button type="button" className="btn primary" onClick={() => setClientTab("orders")}>Voir mes commandes</button>
+                </div>
+              )}
               <OnDemandBooking
                 flags={flags}
                 clientPro={account?.clientType === "pro"}
