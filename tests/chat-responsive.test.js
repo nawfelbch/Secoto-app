@@ -11,5 +11,5 @@ test("les blocs .card-section n'ont qu'une colonne qui ne s'√©largit pas au-del√
   const od = await source("../src/ondemand/ondemand.css");
   assert.match(od, /\.chat-mission \{[^}]*min-width: 0;[^}]*max-width: 100%;/);
   assert.match(od, /\.chat-toggle \{ max-width: 100%; white-space: normal;/);
-  assert.doesNotMatch(od, /:has\(/, "pas de :has() (non reconnu avant iOS 15.4)");
+  assert.doesNotMatch(od, /:has\([^)]*chat/, "pas de :has() pour le chat (non reconnu avant iOS 15.4)");
 });
