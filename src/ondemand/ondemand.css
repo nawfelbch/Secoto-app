@@ -258,3 +258,8 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 /* 30/11/2026 : rappel des commandes en cours en haut de « Nouveau transport ». */
 .od-commandes-en-cours { justify-content: space-between; flex-wrap: wrap; }
 .od-commandes-en-cours .btn { flex: none; }
+/* 163 : « Comment avez-vous connu SECOTO ? » */
+.connu-par { margin: 12px 0; }
+.connu-par-choix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.connu-par-btn { min-height: 38px; padding: 8px 14px; font-size: .85rem; }
+.connu-par-plus-tard { justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: .78rem; text-decoration: underline; cursor: pointer; }

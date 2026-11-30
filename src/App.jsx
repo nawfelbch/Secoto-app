@@ -122,6 +122,7 @@ import { contactMemorise, telephoneLisible } from "./lib/contactDevis";
 import { estErreurReseau, sessionEnregistree } from "./lib/sessionDurable";
 import { capterRepriseDepuisLien, oublierReprise, repriseDepuisDevis } from "./lib/repriseLien";
 import { commandesEnCours, ongletAtterrissageClient } from "./lib/atterrissageClient";
+import ConnuParCarte from "./ondemand/ConnuParCarte";
 import BaremeTransporteur from "./BaremeTransporteur";
 import { carrierRatesStatus } from "./lib/carrierRates";
 import CarteContact, { CarteTransporteur } from "./CarteContact";
@@ -4971,6 +4972,10 @@ export default function App() {
       {/* Une course reservee et non payee suit le client sur tous ses ecrans :
           sans cela, il doit la retrouver dans « Mes commandes » pour payer, et
           il abandonne. L'ecran de commande porte deja son propre paiement. */}
+      {/* 163 : « Comment avez-vous connu SECOTO ? » (une fois, sur les écrans de commande). */}
+      {isClient && ["ondemand", "orders"].includes(activeClientTab) && !devisRepris && (
+        <section className="layout"><ConnuParCarte /></section>
+      )}
       {isClient && activeClientTab !== "ondemand" && (
         <section className="layout">
           <PaiementAFinaliser onPaid={() => loadAllData(account, { silent: true })} />

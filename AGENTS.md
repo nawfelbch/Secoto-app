@@ -116,7 +116,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - Un fichier `.jsx` qui exporte des composants ne doit pas exporter de constantes
   (règle eslint react-refresh).
 - **Migrations SQL** : `supabase/migrations/AAAAMMJJNNNN_nom.sql`, numéro suivant
-  le dernier (actuel : **162** → prochaine : **163**). Toujours **rejouable**
+  le dernier (actuel : **163** → prochaine : **164**). Toujours **rejouable**
   (`create or replace`, `if not exists`, `on conflict do nothing`), en-tête qui
   explique le pourquoi. Pour patcher une fonction existante par repère :
   `secoto_private.mig074_patch('schema.fonction(args)'::regprocedure, 'ancien texte exact', 'nouveau texte')`
@@ -429,3 +429,14 @@ le prix à la main sur les longs trajets (ex. Mustang 1 060 km proposée 1 340 �
 lu par `price_with_grid`, ligne « Prise en charge » au devis), plancher 60 € inchangé, 100 % pour
 SECOTO (le plancher convoyeur 12 € reste dû). Voiture : 20 km 63 €, 100 km 155 €, 1 000 km 1 190 €.
 Site : `secoto_bareme_public().convoyage.prise_en_charge`, repris par `prix.js` et `simulateur.js`.
+
+### 163 — D'où viennent les clients (30/11/2026)
+- Un devis tracé (utm/gclid) rattaché à un compte sans source lui transmet sa source
+  (`trg_quote_attribution_compte`, premier contact, jamais d'écrasement) ; les commandes
+  sans source reprennent celle du compte (`trg_order_attribution`, déjà existant).
+- « Comment avez-vous connu SECOTO ? » : `accounts.connu_par` (google, chatgpt, leboncoin,
+  reseaux_sociaux, bouche_a_oreille, professionnel, autre), RPC `secoto_connu_par` /
+  `secoto_connu_par_a_demander`, carte `src/ondemand/ConnuParCarte.jsx` (une fois, « Plus tard »
+  = jusqu'à la prochaine visite), liste `src/lib/connuParChoix.js` (doit rester identique à la contrainte SQL).
+- Rapport : `select * from secoto_private.rapport_sources(30);` (devis, commandes, livrées,
+  CA, marge par source ; tracée, sinon déclarée, sinon « inconnu »).
