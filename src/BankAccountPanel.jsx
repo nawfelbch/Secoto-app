@@ -121,9 +121,10 @@ export default function BankAccountPanel({ account }) {
     <div className="panel panel-full bank-panel">
       <h2>Coordonnées bancaires</h2>
       <p className="muted">
-        Elles servent uniquement aux virements des missions de convoyage payées
-        par SECOTO. L’IBAN est chiffré côté serveur et seule sa version masquée
-        reste visible dans l’application.
+        Elles servent aux virements de SECOTO et, quand le client a choisi le
+        virement, il les reçoit à la livraison pour vous payer directement.
+        L’IBAN est chiffré côté serveur : seul le client de la course livrée le
+        voit en entier, ailleurs il reste masqué.
       </p>
 
       {loading && <div className="alert">Chargement…</div>}

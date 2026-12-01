@@ -124,6 +124,10 @@ export function reglementLivraisonTexte(order) {
   if (order.mode_reglement === "especes") return `Le transporteur indique ne pas avoir reçu votre paiement : votre carte sera prélevée de ${montant}${order.reglement_echeance ? ` le ${formatDateTime(order.reglement_echeance)}` : ""}. Déjà payé ? Contactez SECOTO.`;
   if (order.payment_status === "capture_failed") return `Le prélèvement de ${montant} n’a pas abouti. Réglez maintenant (${klarnaPossible(order) ? "carte ou Klarna" : "par carte"}).`;
   if (order.mode_reglement === "klarna") return `Réglez ${montant} avec Klarna${order.reglement_echeance ? ` avant le ${formatDateTime(order.reglement_echeance)}` : ""} ; sinon votre carte enregistrée est prélevée.`;
+  // 164 : virement directement au transporteur, confirmé par lui.
+  if (order.mode_reglement === "virement" && order.virement_direct && order.especes_statut === "recu") return `${montant} réglés par virement au transporteur. Rien n’a été prélevé sur votre carte.`;
+  if (order.mode_reglement === "virement" && order.virement_direct && order.especes_statut === "non_recu") return `Le transporteur indique ne pas avoir reçu votre virement : votre carte sera prélevée de ${montant}${order.reglement_echeance ? ` le ${formatDateTime(order.reglement_echeance)}` : ""}. Déjà viré ? Contactez SECOTO.`;
+  if (order.mode_reglement === "virement" && order.virement_direct) return `Virez ${montant} directement au transporteur, avec la référence ci-dessous. Rien n’est prélevé sur votre carte tant qu’il confirme votre virement.`;
   if (order.mode_reglement === "virement") return `Virez ${montant} à SECOTO${order.reglement_echeance ? ` avant le ${formatDateTime(order.reglement_echeance)}` : ""} ; sinon votre carte enregistrée est prélevée.`;
   return `${montant} vont être prélevés sur votre carte enregistrée.`;
 }

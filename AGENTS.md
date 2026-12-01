@@ -116,7 +116,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - Un fichier `.jsx` qui exporte des composants ne doit pas exporter de constantes
   (règle eslint react-refresh).
 - **Migrations SQL** : `supabase/migrations/AAAAMMJJNNNN_nom.sql`, numéro suivant
-  le dernier (actuel : **163** → prochaine : **164**). Toujours **rejouable**
+  le dernier (actuel : **164** → prochaine : **165**). Toujours **rejouable**
   (`create or replace`, `if not exists`, `on conflict do nothing`), en-tête qui
   explique le pourquoi. Pour patcher une fonction existante par repère :
   `secoto_private.mig074_patch('schema.fonction(args)'::regprocedure, 'ancien texte exact', 'nouveau texte')`
@@ -440,3 +440,13 @@ Site : `secoto_bareme_public().convoyage.prise_en_charge`, repris par `prix.js` 
   = jusqu'à la prochaine visite), liste `src/lib/connuParChoix.js` (doit rester identique à la contrainte SQL).
 - Rapport : `select * from secoto_private.rapport_sources(30);` (devis, commandes, livrées,
   CA, marge par source ; tracée, sinon déclarée, sinon « inconnu »).
+
+### 164 — Virement : le client paie directement le transporteur (01/12/2026)
+- Interrupteur `virement_transporteur` (éteint par défaut). Mode « virement » + IBAN du
+  transporteur renseigné (`partner_bank_accounts`, chiffré) : à la livraison, le client reçoit
+  titulaire / IBAN / BIC du transporteur (`secoto_private.iban_transporteur`, déchiffré à la
+  volée, jamais stocké en clair) ; `payments.virement_direct = true`.
+- Le transporteur confirme (`secoto_reglement_virement_direct`, panneau Règlements) : reçu →
+  versement SECOTO annulé + marge due (`commissions_dues`, règles de la 100) ; pas reçu → carte
+  du client prélevée 24 h après. Aucun prélèvement avant (`secoto_reglements_a_debiter`).
+- Sans IBAN transporteur à la livraison : virement à SECOTO, comme avant.
