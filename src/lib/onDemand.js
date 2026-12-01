@@ -247,6 +247,8 @@ export const enregistrerContactsSurPlace = (orderId, enlevement, livraison) =>
 // 100 : transporteur — règlements en espèces à confirmer et marges SECOTO dues.
 export const mesReglements = () => rpc("secoto_mes_reglements", {});
 export const declarerEspeces = (orderId, recu) => rpc("secoto_reglement_especes", { p_order_id: orderId, p_recu: Boolean(recu) });
+// 164 : virement du client directement sur le compte du transporteur.
+export const declarerVirementDirect = (orderId, recu) => rpc("secoto_reglement_virement_direct", { p_order_id: orderId, p_recu: Boolean(recu) });
 
 // ---- Partenaire ------------------------------------------------------------
 export const myDispatchPreferences = () => rpc("secoto_my_dispatch_preferences", {});

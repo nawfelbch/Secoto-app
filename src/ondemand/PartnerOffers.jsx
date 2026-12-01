@@ -5,7 +5,7 @@ import {
   VEHICLE_CLASSES, VEHICLE_CONSTRAINTS, SLOTS,
   acceptOffer, carrierDirectStatus, declineOffer, formatCents, formatDateTime,
   getOffer, markOfferSeen, myDispatchPreferences, myOffers, updateDispatchPreferences,
-  OFFRE_LIBELLE, setAccepteDelaiLong, mesReglements, declarerEspeces,
+  OFFRE_LIBELLE, setAccepteDelaiLong, mesReglements, declarerEspeces, declarerVirementDirect,
 } from "../lib/onDemand";
 import { payCommission } from "../lib/payments";
 import EspecesAEncaisser from "./EspecesAEncaisser";
@@ -35,7 +35,22 @@ export function ReglementsPanel() {
   const load = useCallback(() => mesReglements().then((d) => { setData(d); }).catch(() => setData(null)), []);
   useEffect(() => { queueMicrotask(load); }, [load]);
 
-  if (!data || (!data.especes_a_declarer?.length && !data.commissions?.length && !data.bloque)) return null;
+  if (!data || (!data.especes_a_declarer?.length && !data.virements_a_confirmer?.length && !data.commissions?.length && !data.bloque)) return null;
+
+  async function declarerVirement(item, recu) {
+    const question = recu
+      ? `Confirmez-vous avoir reçu le virement de ${formatCents(item.montant_cents)} pour la commande ${item.public_ref} ?`
+      : `Confirmez-vous ne PAS avoir reçu le virement de la commande ${item.public_ref} ? La carte du client sera prélevée.`;
+    if (!window.confirm(question)) return;
+    setBusy(item.order_id); setError(""); setMessage("");
+    try {
+      const r = await declarerVirementDirect(item.order_id, recu);
+      setMessage(r?.result === "recu"
+        ? `Merci. Marge SECOTO à régler : ${formatCents(r.commission_cents)}.`
+        : "C’est noté : SECOTO s’occupe du paiement du client. Votre versement suit dès l’encaissement.");
+      await load();
+    } catch (e) { setError(humanizeError(e)); } finally { setBusy(null); }
+  }
 
   async function declarer(item, recu) {
     const question = recu
@@ -77,10 +92,20 @@ export function ReglementsPanel() {
           </div>
         </article>
       ))}
+      {data.virements_a_confirmer?.map((x) => (
+        <article className="mission-card" key={`v-${x.order_id}`}>
+          <div className="card-top"><span className="badge">{x.public_ref}</span><span className="od-pill is-warn">Virement à confirmer</span></div>
+          <p>Le client vous vire <strong>{formatCents(x.montant_cents)}</strong> sur votre compte, avec la référence <code>{x.public_ref}</code>. Dès réception, confirmez-le ; vous reverserez ensuite la marge SECOTO de {formatCents(x.marge_cents)}.</p>
+          <div className="actions-row">
+            <button className="btn primary small" type="button" disabled={busy === x.order_id} onClick={() => declarerVirement(x, true)}>J’ai reçu le virement</button>
+            <button className="btn ghost small" type="button" disabled={busy === x.order_id} onClick={() => declarerVirement(x, false)}>Je n’ai rien reçu</button>
+          </div>
+        </article>
+      ))}
       {data.commissions?.map((c) => (
         <article className="mission-card od-commission-due" key={c.id}>
           <div className="card-top"><span className="badge">{c.public_ref}</span><strong className="od-commission-montant">−{formatCents(c.reste_cents)}</strong></div>
-          <p>Dû à SECOTO (marge de la course réglée en espèces){c.due_at ? ` · avant le ${formatDateTime(c.due_at)}` : ""}.</p>
+          <p>Dû à SECOTO (marge de la course que le client vous a réglée directement){c.due_at ? ` · avant le ${formatDateTime(c.due_at)}` : ""}.</p>
           <div className="actions-row">
             <button className="btn primary small" type="button" disabled={busy === c.id} onClick={() => payer(c)}>{busy === c.id ? "Ouverture…" : `Payer ${formatCents(c.reste_cents)}`}</button>
           </div>

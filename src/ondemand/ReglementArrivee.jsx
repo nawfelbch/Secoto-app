@@ -74,6 +74,7 @@ export function ReglementLivraison({ order, busy = false, onPayer }) {
       <p>{texte}</p>
       {virement && (
         <dl className="od-virement">
+          {virement.transporteur && <div><dt>Bénéficiaire</dt><dd>Le transporteur de votre véhicule</dd></div>}
           <div><dt>Titulaire</dt><dd>{virement.titulaire}</dd></div>
           <div><dt>IBAN</dt><dd><code>{virement.iban}</code></dd></div>
           {virement.bic && <div><dt>BIC</dt><dd><code>{virement.bic}</code></dd></div>}
