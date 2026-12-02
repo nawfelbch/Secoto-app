@@ -13,6 +13,25 @@ export const GABARITS = [
   { value: "poids_lourd", class: "autre", label: "Bus, camion, poids lourd (sur devis)" },
 ];
 export const GABARITS_DIMENSIONS = ["caravane", "camping_car"];
+/** Gabarit reçu d'un lien (site vitrine) : accepté seulement s'il existe. */
+export function gabaritValide(v) {
+  const g = String(v || "").trim().toLowerCase();
+  return GABARITS.some((x) => x.value === g) ? g : "";
+}
+// 02/12/2026 : un client tape « BMW 1300 RT » ou « Moto » dans le modèle mais
+// laisse le type par défaut (berline) : il obtenait le prix d'une voiture.
+// Modèles de deux-roues reconnus sans ambiguïté (marque moto, ou modèle moto
+// d'une marque mixte comme BMW R / Honda CB). « BMW » ou « Honda » seuls : non.
+const MOTO = new RegExp([
+  "\\b(moto|motos|scooter|scooters|motocyclette|cyclomoteur)\\b",
+  "\\b(yamaha|kawasaki|ducati|harley|davidson|ktm|aprilia|husqvarna|vespa|piaggio|royal enfield|indian|moto ?guzzi|mv agusta|benelli|kymco|sym|zontes|cfmoto|bmw motorrad)\\b",
+  "\\bbmw\\s*(r|k|s|f|g|c|ce|m)\\s?\\d{3,4}\\b", "\\bbmw\\s*\\d{3,4}\\s?(rt|gs|r|rs|xr|rr|gsa)\\b", "\\b(r|k|f)\\s?\\d{3,4}\\s?(rt|gs|gsa|rs|r|xr)\\b",
+  "\\b(t-?max|x-?max|mt-?0?\\d{1,2}|tracer|tenere|fz-?\\d|gsx-?r?|v-?strom|hayabusa|cbr?\\s?\\d{3,4}|africa twin|gold ?wing|forza|pcx|z\\s?\\d{3,4}|versys|ninja|sportster)\\b",
+].join("|"), "i");
+/** Le modèle saisi désigne-t-il clairement une moto ou un scooter ? */
+export function ressembleAMoto(modele) {
+  return MOTO.test(String(modele || ""));
+}
 export function classeDuGabarit(gabarit) {
   return GABARITS.find((g) => g.value === gabarit)?.class || "voiture";
 }

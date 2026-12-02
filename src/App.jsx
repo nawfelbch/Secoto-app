@@ -1542,11 +1542,14 @@ function PublicLanding({ onShowAuth, onNeedAccount }) {
     const service = (q.get("service") || q.get("type") || "").toLowerCase();
     const data = {
       model: q.get("vehicle") || q.get("vehicule") || "",
+      // 02/12/2026 : type choisi dans le simulateur du site (sinon « Berline » par défaut).
+      gabarit: q.get("gabarit") || "",
+      roulant: q.get("roulant") || "",
       mode: service.includes("plateau") || service.includes("camion") ? "plateau" : service.includes("convoyage") ? "convoyage" : "",
       from: q.get("from") || q.get("depart") || "",
       to: q.get("to") || q.get("arrivee") || "",
     };
-    return data.model || data.mode || data.from || data.to ? data : null;
+    return data.model || data.mode || data.from || data.to || data.gabarit ? data : null;
   }, []);
 
   useEffect(() => {

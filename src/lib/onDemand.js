@@ -18,7 +18,7 @@ export const VEHICLE_CLASSES = [
   { value: "autre", label: "Autre" },
 ];
 
-export { GABARITS, GABARITS_DIMENSIONS, classeDuGabarit, erreurDimensions } from "./gabarits.js";
+export { GABARITS, GABARITS_DIMENSIONS, classeDuGabarit, erreurDimensions, gabaritValide, ressembleAMoto } from "./gabarits.js";
 
 export const VEHICLE_CONSTRAINTS = [
   { value: "sans_cle", label: "Clé indisponible" },

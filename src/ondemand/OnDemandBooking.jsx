@@ -7,7 +7,7 @@ import { ChoixReglement, ZeroPreleve } from "./ReglementArrivee";
 import { dateMinStandard, expressObligatoire, memoriserOffre, offreAutorisee, offreParDefaut } from "../lib/offres";
 import VerifiedAddressField from "./VerifiedAddressField";
 import {
-  GABARITS, GABARITS_DIMENSIONS, MANUAL_REASONS, SLOTS, VEHICLE_CONSTRAINTS, classeDuGabarit, erreurDimensions,
+  GABARITS, GABARITS_DIMENSIONS, MANUAL_REASONS, SLOTS, VEHICLE_CONSTRAINTS, classeDuGabarit, erreurDimensions, gabaritValide, ressembleAMoto,
   OFFER_WINDOW_HOURS, TVA_MENTION, MODE_REGLEMENT_LIBELLE,
   bookQuote, bookQuoteOffre, cancellationPolicy, klarnaSousPrix, fenetreLibelle, transporteursLibelle, formatCents, formatDateTime, paymentExplanation, publicQuote,
   rememberAnonQuote, requestQuote, subscriptionOverview,
@@ -86,6 +86,9 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
       const p = JSON.parse(brut);
       if (p?.model) base.vehicle.model = String(p.model).slice(0, 120);
       if (p?.mode === "plateau" || p?.mode === "convoyage") base.mode = p.mode;
+      const g = gabaritValide(p?.gabarit);
+      if (g) base.vehicle = { ...base.vehicle, gabarit: g, class: classeDuGabarit(g) };
+      if (p?.roulant === "0") base.vehicle.rolling = false;
     } catch { /* stockage indisponible : on part du formulaire vide */ }
     return base;
   });
@@ -344,7 +347,12 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
       {step === 1 && (
         <div className="form-grid">
           <label className="field"><span>Modèle *</span>
-            <input value={form.vehicle.model} maxLength={120} placeholder="Ex. Peugeot 3008" onChange={(e) => setVehicle({ model: e.target.value })} />
+            <input value={form.vehicle.model} maxLength={120} placeholder="Ex. Peugeot 3008" onChange={(e) => {
+              const model = e.target.value;
+              // Modèle de moto avec un type de voiture : on passe en Moto / scooter.
+              if (ressembleAMoto(model) && classeDuGabarit(form.vehicle.gabarit || "berline") === "voiture") setVehicle({ model, gabarit: "moto", class: "moto" });
+              else setVehicle({ model });
+            }} />
           </label>
           <label className="field"><span>Type de véhicule *</span>
             <select value={form.vehicle.gabarit || "berline"} onChange={(e) => setVehicle({ gabarit: e.target.value, class: classeDuGabarit(e.target.value) })}>
