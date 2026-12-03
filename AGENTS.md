@@ -101,7 +101,8 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - **Hébergement** : Netlify, déploiement automatique à chaque push sur `main`.
   Site : `https://app.secoto-transport.fr`.
 - **Build mobile** : `codemagic.yaml` (`IOS_MARKETING_VERSION`, numéro de build
-  incrémenté automatiquement). Version iOS actuelle : **2.5.3** (2.4 prête pour la distribution ;
+  incrémenté automatiquement). Version iOS actuelle : **2.5.4** (2.4 prête pour la distribution ;
+  iOS 27 : l'app DOIT garder le cycle de vie par scènes (`ios/App/App/SceneDelegate.swift` + `UIApplicationSceneManifest` dans Info.plist), sinon elle s'arrête au lancement (crash 2.5.3 (112), 03/12/2026).
   Apple exige une vidéo de démo Apple Pay à chaque soumission).
 
 ## 5. Conventions de code

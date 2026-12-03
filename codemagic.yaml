@@ -15,7 +15,7 @@ workflows:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
         APP_STORE_APPLE_ID: "6794878696"
-        IOS_MARKETING_VERSION: "2.5.3"
+        IOS_MARKETING_VERSION: "2.5.4"
       node: 24
       # Apple (ITMS-90725) : dès avril 2027, SDK iOS 27 obligatoire -> dernière version stable d'Xcode.
       xcode: latest
@@ -300,7 +300,7 @@ workflows:
       android_signing:
         - SECOTO_RELEASE_KEYSTORE
       vars:
-        SECOTO_ANDROID_VERSION_NAME: "2.5.3"
+        SECOTO_ANDROID_VERSION_NAME: "2.5.4"
       node: 24
       java: 21
     cache:
