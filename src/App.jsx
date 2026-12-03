@@ -54,10 +54,12 @@ import {
   initializePlatform,
   openExternal,
   openRoute,
-  shareOrOpen,
 } from "./platform/runtime";
+import DocumentViewer from "./DocumentViewer";
+import { estHeic } from "./lib/documentViewer.js";
 import {
   buildPrivateFilePath,
+  prepareEvidenceFile,
   randomIdempotencyKey,
   safeFileName,
   validateFiles,
@@ -1785,6 +1787,8 @@ export default function App() {
   const [applications, setApplications] = useState([]);
   const [transporters, setTransporters] = useState([]);
   const [documents, setDocuments] = useState([]);
+  // 03/12/2026 : visionneuse intégrée des pièces justificatives (plus de feuille de partage iOS).
+  const [visionneuse, setVisionneuse] = useState(null);
   const [trackingEvents, setTrackingEvents] = useState([]);
   const [trackingPhotos, setTrackingPhotos] = useState([]);
   const [trackingForms, setTrackingForms] = useState({});
@@ -3570,7 +3574,12 @@ export default function App() {
     setError(""); setNotice("");
     try {
       await runLocked("document:upload", async () => {
-        const file = documentFiles[0];
+        // 03/12/2026 : une photo HEIC d'iPhone ne s'affiche que dans Safari ;
+        // elle part en JPEG (haute définition, lisible) pour s'ouvrir partout.
+        const brut = documentFiles[0];
+        const file = estHeic({ fileName: brut.name, mimeType: brut.type })
+          ? await prepareEvidenceFile(brut, { maxDimension: 2400, quality: 0.85 })
+          : brut;
         const path = await buildPrivateFilePath({
           accountId: account.id,
           operationId: documentOperationId,
@@ -4165,18 +4174,16 @@ export default function App() {
     );
   }
 
-  async function openPrivateDocument(doc) {
-    try {
-      setError(""); setNotice("");
-      if (!doc?.filePath) throw new Error("Chemin du document introuvable.");
-      const bucket = doc.docType ? "documents-pdf" : "documents";
-      const signedUrl = await createShortSignedUrl(bucket, doc.filePath, 120);
-      await shareOrOpen({
-        title: doc.fileName || "Document SECOTO",
-        text: "Document SECOTO — lien temporaire sécurisé",
-        url: signedUrl,
-      });
-    } catch (err) { setError(humanizeError(err, "Impossible d’ouvrir le document sécurisé.")); }
+  // 03/12/2026 : « Ouvrir » affichait la feuille de partage iOS (navigator.share
+  // avec l'URL signée). Le document s'ouvre maintenant dans la visionneuse
+  // intégrée ; avec une liste, flèches précédent / suivant ; admin : Valider /
+  // Refuser sans quitter la visionneuse.
+  function openPrivateDocument(doc, liste = null, admin = false) {
+    setError(""); setNotice("");
+    if (!doc?.filePath) { setError("Chemin du document introuvable."); return; }
+    const docs = (Array.isArray(liste) && liste.length ? liste : [doc]).filter((d) => d?.filePath);
+    const index = Math.max(0, docs.findIndex((d) => d.id === doc.id));
+    setVisionneuse({ ids: docs.map((d) => d.id), index, admin });
   }
 
   async function signOut() {
@@ -4863,8 +4870,19 @@ export default function App() {
   const visiblePublicMissions = isAdmin ? publishedMissions : publicMissions;
 
 
+  const docsVisionneuse = visionneuse ? visionneuse.ids.map((id) => documents.find((d) => d.id === id)).filter(Boolean) : [];
+
   return (
     <main className="app-shell">
+      {visionneuse && docsVisionneuse.length > 0 && (
+        <DocumentViewer
+          key={visionneuse.ids.join(",")}
+          docs={docsVisionneuse}
+          index={visionneuse.index}
+          onClose={() => setVisionneuse(null)}
+          onDecision={visionneuse.admin ? (d, statut) => updateDocumentStatus(d.id, statut) : undefined}
+        />
+      )}
       <div className="toast-stack">
         {toasts.map((t) => (
           <div className="toast" key={t.id}>
@@ -5490,7 +5508,7 @@ export default function App() {
                                 <span className={`status status-${doc.status}`}>{labelStatus(doc.status)}</span>
                               </div>
                               <div className="actions-row" style={{ marginTop: 0 }}>
-                                <button className="btn ghost small" type="button" onClick={() => openPrivateDocument(doc)}>Ouvrir</button>
+                                <button className="btn ghost small" type="button" onClick={() => openPrivateDocument(doc, transporterDocs, true)}>Ouvrir</button>
                                 {doc.status !== "validated" && <button className="btn primary small" onClick={() => updateDocumentStatus(doc.id, "validated")}>Valider</button>}
                                 {doc.status !== "rejected" && <button className="btn danger small" onClick={() => updateDocumentStatus(doc.id, "rejected")}>Refuser</button>}
                               </div>
@@ -6009,7 +6027,7 @@ export default function App() {
                               <span className={`status status-${doc.status}`}>{labelStatus(doc.status)}</span>
                             </div>
                             <h3>{doc.fileName}</h3>
-                            <button className="btn ghost small" type="button" onClick={() => openPrivateDocument(doc)}>Ouvrir le document</button>
+                            <button className="btn ghost small" type="button" onClick={() => openPrivateDocument(doc, documents)}>Ouvrir le document</button>
                           </article>
                         ))}
                       </div>

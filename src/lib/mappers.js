@@ -197,6 +197,7 @@ export function documentFromDb(row) {
     type: row.type,
     fileName: row.file_name,
     filePath: row.file_path,
+    mimeType: row.mime_type || null,
     // Les anciennes URL publiques restent en base pour migration, mais ne sont
     // jamais consommées. L'application injecte uniquement une URL signée.
     fileUrl: row.signed_url || null,

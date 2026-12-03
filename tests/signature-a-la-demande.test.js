@@ -35,6 +35,9 @@ test("une URL signée est réutilisée jusqu'à son expiration", () => {
 });
 
 test("un document s'ouvre toujours par une URL signée à la demande", () => {
-  assert.match(APP, /async function openPrivateDocument/);
-  assert.match(APP, /createShortSignedUrl\(bucket, doc\.filePath, 120\)/);
+  // 03/12/2026 : ouverture dans la visionneuse intégrée (plus de feuille de partage).
+  const VISIONNEUSE = readFileSync(new URL("../src/DocumentViewer.jsx", import.meta.url), "utf8");
+  assert.match(APP, /function openPrivateDocument/);
+  assert.match(VISIONNEUSE, /createSignedUrl\(doc\.filePath, DUREE_URL_S/);
+  assert.match(VISIONNEUSE, /const DUREE_URL_S = 300;/);
 });
