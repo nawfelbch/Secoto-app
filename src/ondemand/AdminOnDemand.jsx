@@ -1,6 +1,7 @@
 import TransporteursAAppeler from "./TransporteursAAppeler";
 import { humanizeError } from "../lib/humanError";
 import AdminOffres from "./AdminOffres";
+import AdminPrixProposes from "./AdminPrixProposes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { admin, formatCents, formatDateTime, libelleReglement, ORDER_STATUS_LABEL, PAYMENT_STATE_LABEL, toCsv } from "../lib/onDemand";
 import { telephoneLisible } from "../lib/contactDevis";
@@ -113,6 +114,7 @@ export default function AdminOnDemand({ flags, onFlagsChange, transporters = [],
       {error && <div className="alert error" role="alert">{error}</div>}
       {message && <div className="alert success" role="status">{message}</div>}
 
+      {tab === "orders" && <AdminPrixProposes />}
       {tab === "orders" && <AdminOrders orders={data.orders} busy={busy} run={run} transporters={transporters} relation={Boolean(flags?.mise_en_relation_v2)} />}
       {tab === "quotes" && <AdminQuotes flags={flags} quotes={data.quotes} busy={busy} run={run} />}
       {tab === "offres" && <AdminOffres flags={flags} onFlagsChange={onFlagsChange} />}

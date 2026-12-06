@@ -6,7 +6,9 @@ import {
   acceptOffer, carrierDirectStatus, declineOffer, formatCents, formatDateTime,
   getOffer, markOfferSeen, myDispatchPreferences, myOffers, updateDispatchPreferences,
   OFFRE_LIBELLE, setAccepteDelaiLong, mesReglements, declarerEspeces, declarerVirementDirect,
+  proposerPrixOffre,
 } from "../lib/onDemand";
+import { eurosEnCentimes, texteStatutPrix } from "../lib/prixPropose";
 import { payCommission } from "../lib/payments";
 import EspecesAEncaisser from "./EspecesAEncaisser";
 
@@ -290,9 +292,30 @@ export function OfferDetail({ offerId, onClose, onConfirmed, onOpenBank }) {
     try { await declineOffer(offerId); onClose?.(); } catch (e) { setError(humanizeError(e)); } finally { setBusy(false); }
   }
 
+  // 165 : proposer son prix (SECOTO accepte ou refuse ; la mission reste ouverte).
+  const [prixOuvert, setPrixOuvert] = useState(false);
+  const [prixSaisi, setPrixSaisi] = useState("");
+  const [prixMot, setPrixMot] = useState("");
+  async function proposerPrix(event) {
+    event.preventDefault();
+    const cents = eurosEnCentimes(prixSaisi);
+    if (!cents) { setError("Indiquez un prix valide, en euros (par exemple 290)."); return; }
+    setBusy(true); setError("");
+    try {
+      await proposerPrixOffre(offerId, cents, prixMot.trim());
+      setPrixOuvert(false); setPrixSaisi(""); setPrixMot("");
+      await refresh();
+    } catch (e) {
+      setError(humanizeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!offer) return <div className="od-offer-sheet">{error ? <div className="alert error">{error}</div> : <p className="muted">Chargement…</p>}</div>;
   const constraints = (offer.vehicle?.constraints || []).map((c) => VEHICLE_CONSTRAINTS.find((x) => x.value === c)?.label || c);
   const available = offer.state === "available";
+  const statutPrix = texteStatutPrix(offer, formatCents);
   return (
     <div className="od-offer-sheet" role="dialog" aria-modal="true" aria-labelledby={`offer-${offer.id}`}>
       <div className="card-top">
@@ -330,9 +353,28 @@ export function OfferDetail({ offerId, onClose, onConfirmed, onOpenBank }) {
       {result === "payment_account_required" && onOpenBank && (
         <div className="actions-row"><button className="btn primary small" type="button" onClick={onOpenBank}>Activer le paiement direct</button></div>
       )}
+      {available && !result && statutPrix && <div className={`alert ${statutPrix.ton}`} role="status">{statutPrix.texte}</div>}
+      {available && !result && prixOuvert && (
+        <form className="form-grid od-prix-propose" onSubmit={proposerPrix}>
+          <label className="field"><span>Votre prix pour cette mission (€)</span>
+            <input inputMode="decimal" autoFocus value={prixSaisi} onChange={(e) => setPrixSaisi(e.target.value)} placeholder={String(Math.round(offer.partner_pay_cents / 100))} />
+          </label>
+          <label className="field"><span>Un mot pour SECOTO (facultatif)</span>
+            <input value={prixMot} maxLength={300} onChange={(e) => setPrixMot(e.target.value)} placeholder="Ex. : disponible à partir de 14 h" />
+          </label>
+          <p className="field-full muted" style={{ margin: 0 }}>SECOTO vous répond rapidement. La mission reste ouverte aux autres transporteurs en attendant.</p>
+          <div className="actions-row field-full">
+            <button className="btn primary small" type="submit" disabled={busy}>{busy ? "Envoi…" : "Envoyer mon prix"}</button>
+            <button className="btn ghost small" type="button" disabled={busy} onClick={() => setPrixOuvert(false)}>Annuler</button>
+          </div>
+        </form>
+      )}
       {error && <div className="alert error">{error}</div>}
       <div className="actions-row">
         {available && !result && <button className="btn primary" type="button" disabled={busy} onClick={accept}>{busy ? "Envoi…" : "Accepter"}</button>}
+        {available && !result && !prixOuvert && offer.prix_propose_statut !== "en_attente" && offer.prix_propose_statut !== "acceptee" && (
+          <button className="btn ghost" type="button" disabled={busy} onClick={() => { setPrixOuvert(true); setError(""); }}>Proposer mon prix</button>
+        )}
         {available && !result && <button className="btn ghost" type="button" disabled={busy} onClick={decline}>Refuser</button>}
         <button className="btn ghost" type="button" onClick={onClose}>{available && !result ? "Plus tard" : "Fermer"}</button>
       </div>
