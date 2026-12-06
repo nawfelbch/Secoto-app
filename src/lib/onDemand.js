@@ -294,6 +294,9 @@ export const getOffer = (offerId) => rpc("secoto_offer_get", { p_offer_id: offer
 export const markOfferSeen = (offerId) => rpc("secoto_offer_mark_seen", { p_offer_id: offerId }).catch(() => null);
 export const declineOffer = (offerId) => rpc("secoto_offer_decline", { p_offer_id: offerId });
 export const acceptOffer = (offerId, idempotencyKey) => callFunction("offer-accept", { offerId, idempotencyKey });
+// 165 : le transporteur propose son prix ; SECOTO accepte ou refuse.
+export const proposerPrixOffre = (offerId, prixCents, message) =>
+  rpc("secoto_offer_proposer_prix", { p_offer_id: offerId, p_prix_cents: prixCents, p_message: message || null });
 // Missions publiées hors commande : la rémunération est affichée, on accepte ou on refuse.
 export const acceptMission = (missionId) =>
   rpc("secoto_mission_accept", { p_mission_id: missionId, p_idempotency_key: randomIdempotencyKey() });
@@ -393,6 +396,8 @@ export const admin = {
     p_telephone: t.telephone || null, p_statut: t.statut, p_note: t.note ?? null,
   }),
   inviterTransporteurSms: (telephone, nom) => rpc("secoto_admin_inviter_transporteur_sms", { p_telephone: telephone, p_nom: nom || null }),
+  prixProposes: () => rpc("secoto_admin_offres_prix_proposes", {}),
+  deciderPrix: (offerId, accepter) => rpc("secoto_admin_offre_prix_decider", { p_offer_id: offerId, p_accepter: Boolean(accepter) }),
   setPartnerPay: (id, cents, override, note) => rpc("secoto_admin_od_set_partner_pay", { p_order_id: id, p_partner_pay_cents: cents, p_override: override, p_note: note }),
   lockForPartner: (orderId, partnerId) => callFunction("offer-accept", { adminOrderId: orderId, partnerId }),
   replacePartner: (id, reason) => rpc("secoto_admin_od_replace_partner", { p_order_id: id, p_reason: reason }),
