@@ -154,7 +154,7 @@ import { MissionEditPanel, PropositionAdmin, PropositionTransporteur, UrgentBadg
 import { modifierMissionAdmin } from "./lib/missionsPropositions";
 import LiveSharingControl from "./ondemand/LiveSharingControl";
 import LiveTrackingView from "./ondemand/LiveTrackingView";
-import { DispatchPreferencesPanel, OffersPanel, OfferPopupHost } from "./ondemand/PartnerOffers";
+import { DispatchPreferencesPanel, OffersPanel, OfferPopupHost, ReglementsPanel } from "./ondemand/PartnerOffers";
 import EspecesAEncaisser from "./ondemand/EspecesAEncaisser";
 import { eurosEnCentimes } from "./lib/especes";
 import PaiementDirectPanel from "./ondemand/PaiementDirectPanel";
@@ -5599,6 +5599,10 @@ export default function App() {
       {/* ===================== TRANSPORTEUR ===================== */}
       {(isTransporter || isAdmin) && mode === "transporter" && (
         <>
+          {/* 166 : une somme due à SECOTO s'affiche en haut de tous les écrans transporteur. */}
+          {isTransporter && ongletTransporteur() !== "offres" && (
+            <section className="layout"><ReglementsPanel /></section>
+          )}
           {voirMissionsPubliees() && (
             <section className="layout">
               <div className="panel panel-full">

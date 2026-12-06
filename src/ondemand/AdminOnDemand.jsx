@@ -2,6 +2,8 @@ import TransporteursAAppeler from "./TransporteursAAppeler";
 import { humanizeError } from "../lib/humanError";
 import AdminOffres from "./AdminOffres";
 import AdminPrixProposes from "./AdminPrixProposes";
+import AdminSoldes from "./AdminSoldes";
+import DevisRapide from "./DevisRapide";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { admin, formatCents, formatDateTime, libelleReglement, ORDER_STATUS_LABEL, PAYMENT_STATE_LABEL, toCsv } from "../lib/onDemand";
 import { telephoneLisible } from "../lib/contactDevis";
@@ -10,6 +12,8 @@ import { DEVIS_AFFICHES, devisTarifesValides, filtrerDevis } from "../lib/devisA
 
 const TABS = [
   { key: "orders", label: "Commandes" },
+  { key: "devis_rapide", label: "Devis rapide" },
+  { key: "soldes", label: "Soldes & dettes" },
   { key: "quotes", label: "Devis à établir" },
   { key: "grids", label: "Barèmes & réglages" },
   { key: "offres", label: "Offres" },
@@ -116,6 +120,8 @@ export default function AdminOnDemand({ flags, onFlagsChange, transporters = [],
 
       {tab === "orders" && <AdminPrixProposes />}
       {tab === "orders" && <AdminOrders orders={data.orders} busy={busy} run={run} transporters={transporters} relation={Boolean(flags?.mise_en_relation_v2)} />}
+      {tab === "devis_rapide" && <DevisRapide />}
+      {tab === "soldes" && <AdminSoldes />}
       {tab === "quotes" && <AdminQuotes flags={flags} quotes={data.quotes} busy={busy} run={run} />}
       {tab === "offres" && <AdminOffres flags={flags} onFlagsChange={onFlagsChange} />}
       {tab === "grids" && <AdminGrids grids={data.grids} flags={flags} busy={busy} run={run} onFlagsChange={onFlagsChange} />}
@@ -135,7 +141,7 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
   const [partner, setPartner] = useState("");
   // Pilotage en cours de mission : prix client, rémunération, date de prise en
   // charge. Le motif est obligatoire et le changement est tracé.
-  const [cond, setCond] = useState({ client: "", pay: "", pickup: "", note: "" });
+  const [cond, setCond] = useState({ client: "", pay: "", pickup: "", mode: "", offre: "", note: "" });
   if (!orders) return <p className="muted">Chargement…</p>;
   const live = orders.filter((o) => !["delivered", "cancelled"].includes(o.status));
   const archive = orders.filter((o) => ["delivered", "cancelled"].includes(o.status));
@@ -201,6 +207,20 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
             <label className="field"><span>Prix client (€)</span><input inputMode="decimal" value={cond.client} onChange={(e) => setCond({ ...cond, client: e.target.value })} /></label>
             <label className="field"><span>Rémunération transporteur (€)</span><input inputMode="decimal" value={cond.pay} onChange={(e) => setCond({ ...cond, pay: e.target.value })} /></label>
             <label className="field"><span>Prise en charge</span><input type="datetime-local" value={cond.pickup} onChange={(e) => setCond({ ...cond, pickup: e.target.value })} /></label>
+            <label className="field"><span>Mode</span>
+              <select value={cond.mode} onChange={(e) => setCond({ ...cond, mode: e.target.value })}>
+                <option value="plateau">Plateau</option>
+                <option value="convoyage">Convoyage</option>
+              </select>
+            </label>
+            <label className="field"><span>Offre</span>
+              <select value={cond.offre} onChange={(e) => setCond({ ...cond, offre: e.target.value })}>
+                <option value="">—</option>
+                <option value="standard">Standard</option>
+                <option value="express">Express</option>
+                <option value="eco">Éco</option>
+              </select>
+            </label>
             <label className="field"><span>Motif (obligatoire)</span><input value={cond.note} onChange={(e) => setCond({ ...cond, note: e.target.value })} /></label>
             <button className="btn ghost small" type="button" disabled={busy || cond.note.trim().length < 3}
               onClick={() => run(() => {
@@ -209,8 +229,12 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
                 if (euros(cond.client) !== undefined) payload.client_price_cents = euros(cond.client);
                 if (euros(cond.pay) !== undefined) payload.partner_pay_cents = euros(cond.pay);
                 if (cond.pickup) payload.pickup_at = new Date(cond.pickup).toISOString();
+                if (cond.mode && cond.mode !== o.mode) payload.mode = cond.mode;
+                if (cond.offre && cond.offre !== o.offre) payload.offre = cond.offre;
                 return admin.updateConditions(o.id, payload, cond.note.trim());
-              }, "Conditions mises à jour. Le client et le transporteur sont prévenus.")}>Modifier les conditions</button>
+              }, cond.mode !== o.mode
+                ? "Conditions mises à jour. Mode changé : appuyez sur « Rediffuser » pour prévenir les bons transporteurs."
+                : "Conditions mises à jour. Le client et le transporteur sont prévenus.")}>Modifier les conditions</button>
           </div>
           <p className="muted">
             Modifiable à tout moment, même en cours de mission. Si le prix change après encaissement,
@@ -219,6 +243,14 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
           {["searching_partner", "no_partner", "awaiting_payment"].includes(o.status) && <TransporteursAAppeler order={o} />}
           <div className="actions-row">
             <button className="btn ghost small" type="button" disabled={busy} onClick={() => run(() => admin.rebroadcast(o.id), "Nouvelle diffusion lancée.")}>Rediffuser</button>
+            {o.status === "searching_partner" && (
+              <button className="btn ghost small" type="button" disabled={busy}
+                onClick={() => {
+                  const mot = window.prompt("Relancer par e-mail les transporteurs qui ont la course. Un mot à ajouter ? (facultatif)", "");
+                  if (mot === null) return;
+                  run(() => admin.relancerEmail(o.id, mot.trim() || null), (r) => `${r?.emails || 0} e-mail(s) envoyé(s) aux transporteurs.`);
+                }}>Relancer par e-mail</button>
+            )}
             {o.status === "partner_confirmed" && (
               <button className="btn ghost small" type="button" disabled={busy} onClick={() => run(() => admin.replacePartner(o.id, window.prompt("Motif du remplacement ?") || ""), "Partenaire remplacé.")}>Remplacer le partenaire</button>
             )}
@@ -234,6 +266,8 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
             client: String((o.client_price_cents / 100).toFixed(2)),
             pay: String((o.partner_pay_cents / 100).toFixed(2)),
             pickup: new Date(new Date(o.pickup_at).getTime() - new Date(o.pickup_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+            mode: o.mode || "plateau",
+            offre: o.offre || "",
             note: "",
           });
         }}>Piloter</button></div>

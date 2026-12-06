@@ -101,7 +101,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - **Hébergement** : Netlify, déploiement automatique à chaque push sur `main`.
   Site : `https://app.secoto-transport.fr`.
 - **Build mobile** : `codemagic.yaml` (`IOS_MARKETING_VERSION`, numéro de build
-  incrémenté automatiquement). Version iOS actuelle : **2.5.4** (2.4 prête pour la distribution ;
+  incrémenté automatiquement). Version iOS actuelle : **2.5.5** (2.4 prête pour la distribution ;
   iOS 27 : l'app DOIT garder le cycle de vie par scènes (`ios/App/App/SceneDelegate.swift` + `UIApplicationSceneManifest` dans Info.plist), sinon elle s'arrête au lancement (crash 2.5.3 (112), 03/12/2026).
   Apple exige une vidéo de démo Apple Pay à chaque soumission).
 
@@ -117,7 +117,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - Un fichier `.jsx` qui exporte des composants ne doit pas exporter de constantes
   (règle eslint react-refresh).
 - **Migrations SQL** : `supabase/migrations/AAAAMMJJNNNN_nom.sql`, numéro suivant
-  le dernier (actuel : **165** → prochaine : **166**). Toujours **rejouable**
+  le dernier (actuel : **166** → prochaine : **167**). Toujours **rejouable**
   (`create or replace`, `if not exists`, `on conflict do nothing`), en-tête qui
   explique le pourquoi. Pour patcher une fonction existante par repère :
   `secoto_private.mig074_patch('schema.fonction(args)'::regprocedure, 'ancien texte exact', 'nouveau texte')`

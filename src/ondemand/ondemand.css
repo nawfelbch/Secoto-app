@@ -263,3 +263,12 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 .connu-par-choix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .connu-par-btn { min-height: 38px; padding: 8px 14px; font-size: .85rem; }
 .connu-par-plus-tard { justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: .78rem; text-decoration: underline; cursor: pointer; }
+
+/* 166 : Soldes & dettes */
+.od-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 18px; }
+.od-kpi { border: 1px solid var(--border, rgba(255,255,255,.12)); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.od-kpi span { font-size: .85rem; opacity: .8; }
+.od-kpi strong { font-size: 1.35rem; }
+.od-anomalies { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
+.od-anomalies li { border-left: 4px solid var(--border, #8884); padding: 8px 10px; border-radius: 6px; background: rgba(127,127,127,.08); }
+.od-anomalies li.is-warn { border-left-color: #f0a020; }

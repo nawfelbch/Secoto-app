@@ -1,4 +1,5 @@
 import { humanizeError } from "../lib/humanError";
+import { lienPreuveVersement } from "../lib/adminAutonome";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import {
@@ -107,9 +108,14 @@ export function ReglementsPanel() {
       {data.commissions?.map((c) => (
         <article className="mission-card od-commission-due" key={c.id}>
           <div className="card-top"><span className="badge">{c.public_ref}</span><strong className="od-commission-montant">−{formatCents(c.reste_cents)}</strong></div>
-          <p>Dû à SECOTO (marge de la course que le client vous a réglée directement){c.due_at ? ` · avant le ${formatDateTime(c.due_at)}` : ""}.</p>
+          <div className="alert error" role="alert">
+            <strong>{formatCents(c.reste_cents)} à régler à SECOTO{c.due_at ? ` avant le ${formatDateTime(c.due_at)}` : ""}.</strong>{" "}
+            {c.note || "Marge de la course que le client vous a réglée directement."}
+            {" "}Sans paiement ni preuve dans ce délai, la somme sera retenue sur votre prochain versement.
+          </div>
           <div className="actions-row">
             <button className="btn primary small" type="button" disabled={busy === c.id} onClick={() => payer(c)}>{busy === c.id ? "Ouverture…" : `Payer ${formatCents(c.reste_cents)}`}</button>
+            <a className="btn ghost small" href={lienPreuveVersement(c, formatCents)} target="_blank" rel="noreferrer">J’ai déjà payé : envoyer la preuve</a>
           </div>
           {data.virement && (
             <p className="muted">Ou par virement : {data.virement.titulaire} · IBAN <code>{data.virement.iban}</code>{data.virement.bic ? ` · BIC ${data.virement.bic}` : ""} · référence <code>{c.reference}</code>.</p>
