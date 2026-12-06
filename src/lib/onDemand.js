@@ -396,6 +396,12 @@ export const admin = {
     p_telephone: t.telephone || null, p_statut: t.statut, p_note: t.note ?? null,
   }),
   inviterTransporteurSms: (telephone, nom) => rpc("secoto_admin_inviter_transporteur_sms", { p_telephone: telephone, p_nom: nom || null }),
+  // 166 : admin autonome — soldes & dettes, devis rapide, relance e-mail.
+  soldes: () => rpc("secoto_admin_soldes", {}),
+  detteAjouter: (orderId, cents, delaiHeures, motif) => rpc("secoto_admin_dette_ajouter", { p_order_id: orderId, p_montant_cents: cents, p_delai_heures: delaiHeures, p_motif: motif }),
+  detteAnnuler: (id, motif) => rpc("secoto_admin_dette_annuler", { p_commission_id: id, p_motif: motif }),
+  devisRapide: (payload, route) => rpc("secoto_admin_devis_rapide", { p_payload: payload, p_route: route }),
+  relancerEmail: (orderId, message = null) => rpc("secoto_admin_od_relancer_email", { p_order_id: orderId, p_message: message }),
   prixProposes: () => rpc("secoto_admin_offres_prix_proposes", {}),
   deciderPrix: (offerId, accepter) => rpc("secoto_admin_offre_prix_decider", { p_offer_id: offerId, p_accepter: Boolean(accepter) }),
   setPartnerPay: (id, cents, override, note) => rpc("secoto_admin_od_set_partner_pay", { p_order_id: id, p_partner_pay_cents: cents, p_override: override, p_note: note }),
