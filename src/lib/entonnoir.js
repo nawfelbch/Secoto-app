@@ -7,18 +7,14 @@
 // fois par visite. Un envoi raté est ignoré : le formulaire n'attend jamais.
 import { supabase } from "../supabaseClient";
 import { lireAttribution } from "./attribution";
+import { sourceVisite } from "./sourcesProvenance";
 
 const CLE_VISITE = "secoto:visite-entonnoir";
 export const ETAPES = Object.freeze(["arrivee", "adresse_saisie", "adresse_choisie", "trajet", "vehicule", "mode", "dates", "contact", "prix", "erreur_prix", "reserver"]);
 const envoyees = new Set();
 
-/** Provenance réduite à 4 valeurs : ads, naturel, direct, autre. */
-export function sourceVisite(attr) {
-  if (!attr || typeof attr !== "object") return "direct";
-  if (attr.gclid || attr.utm_medium === "cpc") return "ads";
-  if (attr.utm_source === "google-naturel") return "naturel";
-  return Object.keys(attr).some((k) => k.startsWith("utm_") || k === "fbclid") ? "autre" : "direct";
-}
+// 168 : provenance regroupée (Ads, naturel, IA, moteurs, réseaux, site, autres, direct).
+export { sourceVisite };
 
 function idVisite() {
   try {

@@ -5,12 +5,12 @@ import { readFileSync } from "node:fs";
 
 const { sourceVisite, ETAPES } = await import("../src/lib/entonnoir.js").catch(() => ({}));
 
-test("provenance : ads, naturel, direct, autre", { skip: !sourceVisite && "supabaseClient non importable sous Node" }, () => {
+test("provenance : ads, naturel, réseaux, direct", { skip: !sourceVisite && "supabaseClient non importable sous Node" }, () => {
   assert.equal(sourceVisite({ gclid: "x" }), "ads");
   assert.equal(sourceVisite({ utm_medium: "cpc", utm_source: "google" }), "ads");
   assert.equal(sourceVisite({ utm_source: "google-naturel" }), "naturel");
   assert.equal(sourceVisite(null), "direct");
-  assert.equal(sourceVisite({ utm_source: "facebook" }), "autre");
+  assert.equal(sourceVisite({ utm_source: "facebook" }), "social");
   assert.ok(ETAPES.includes("contact") && ETAPES.includes("prix"));
 });
 
