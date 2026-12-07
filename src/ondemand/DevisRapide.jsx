@@ -1,11 +1,13 @@
 // 166 : « Combien pour X → Y ? » — le vrai prix du barème (Standard / Express,
 // part transporteur, marge SECOTO) sans rien créer, et le message à coller.
+// 167 : « Créer le lien de réservation » — un vrai devis (prix du barème ou
+// prix fixé), et le lien à envoyer au client. Rien n'est envoyé au client.
 import { useState } from "react";
 import VerifiedAddressField from "./VerifiedAddressField";
 import { humanizeError } from "../lib/humanError";
 import { admin, formatCents } from "../lib/onDemand";
 import { GABARITS } from "../lib/gabarits";
-import { dateParDefaut, messageDevis, payloadDevisRapide } from "../lib/adminAutonome";
+import { centimes, dateParDefaut, messageDevis, messageLien, partenaireParDefaut, payloadDevisRapide, SOURCES_LIEN } from "../lib/adminAutonome";
 
 export default function DevisRapide() {
   const [f, setF] = useState({ pickup: null, delivery: null, mode: "plateau", gabarit: "berline", rolling: true, date: dateParDefaut() });
@@ -13,14 +15,16 @@ export default function DevisRapide() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copie, setCopie] = useState(false);
-  const set = (p) => { setF((x) => ({ ...x, ...p })); setRes(null); };
+  const [route, setRoute] = useState(null);
+  const set = (p) => { setF((x) => ({ ...x, ...p })); setRes(null); setRoute(null); };
   const pret = f.pickup?.verified && f.delivery?.verified && f.date;
 
   async function calculer() {
     setBusy(true); setError(""); setRes(null); setCopie(false);
     try {
-      const route = await admin.route(f.pickup, f.delivery, f.mode);
-      const r = await admin.devisRapide(payloadDevisRapide(f), { ...route, computed_at: new Date().toISOString() });
+      const rt = { ...(await admin.route(f.pickup, f.delivery, f.mode)), computed_at: new Date().toISOString() };
+      const r = await admin.devisRapide(payloadDevisRapide(f), rt);
+      setRoute(rt);
       setRes(r);
     } catch (e) {
       setError(humanizeError(e));
@@ -96,6 +100,118 @@ export default function DevisRapide() {
           </div>
         </>
       )}
+      {res && route && <LienReservation f={f} res={res} route={route} />}
     </section>
+  );
+}
+
+function copier(texte, ok) {
+  navigator.clipboard?.writeText(texte).then(ok).catch(() => {});
+}
+
+// 167 : crée le devis pour de vrai et donne le lien à envoyer au client.
+function LienReservation({ f, res, route }) {
+  const auto = res.statut === "priced" && res.offres?.length > 0;
+  const std = res.offres?.find((o) => o.cle === "standard");
+  const [l, setL] = useState(() => ({
+    prixFixe: !auto,
+    prix: std ? String((std.client_cents / 100).toFixed(2)).replace(".", ",") : "",
+    part: std ? String((partenaireParDefaut(std.client_cents) / 100).toFixed(2)).replace(".", ",") : "",
+    source: "sms", telephone: "", email: "", note: "",
+  }));
+  const [lien, setLien] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copie, setCopie] = useState("");
+  const prixCents = centimes(l.prix);
+  const partCents = l.part.trim() === "0" ? 0 : centimes(l.part);
+  const ok = !l.prixFixe || (prixCents && partCents !== null && partCents < prixCents);
+
+  async function creer() {
+    setBusy(true); setError(""); setLien(null); setCopie("");
+    try {
+      const r = await admin.lienReservation(payloadDevisRapide(f), route, {
+        prixCents: l.prixFixe ? prixCents : null,
+        partenaireCents: l.prixFixe ? partCents : null,
+        source: l.source, telephone: l.telephone.trim() || null, email: l.email.trim() || null, note: l.note.trim() || null,
+      });
+      setLien(r);
+    } catch (e) {
+      setError(humanizeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const message = lien ? messageLien(lien, {
+    depart: f.pickup?.city || "", arrivee: f.delivery?.city || "", mode: f.mode,
+    distanceKm: route?.distance_km, date: f.date, source: l.source, formatCents,
+  }) : "";
+
+  return (
+    <details className="applications-box" open>
+      <summary><strong>Créer le lien de réservation</strong></summary>
+      <p className="muted">Crée un vrai devis, visible dans « Devis à établir ». Le client réserve avec le lien, au prix indiqué. Rien ne lui est envoyé : vous copiez le message.</p>
+      <div className="form-grid">
+        <label className="field"><span>Prix</span>
+          <select value={l.prixFixe ? "fixe" : "bareme"} onChange={(e) => { setL({ ...l, prixFixe: e.target.value === "fixe" }); setLien(null); }}>
+            {auto && <option value="bareme">Prix du barème (le client choisit Standard ou Express)</option>}
+            <option value="fixe">Prix fixé par SECOTO</option>
+          </select>
+        </label>
+        {l.prixFixe && (
+          <>
+            <label className="field"><span>Prix client (€)</span>
+              <input inputMode="decimal" value={l.prix} onChange={(e) => {
+                const c = centimes(e.target.value);
+                setL({ ...l, prix: e.target.value, part: c && partenaireParDefaut(c) ? String((partenaireParDefaut(c) / 100).toFixed(2)).replace(".", ",") : l.part });
+                setLien(null);
+              }} />
+            </label>
+            <label className="field"><span>Part transporteur (€)</span>
+              <input inputMode="decimal" value={l.part} onChange={(e) => { setL({ ...l, part: e.target.value }); setLien(null); }} />
+            </label>
+          </>
+        )}
+        <label className="field"><span>Le client vient de</span>
+          <select value={l.source} onChange={(e) => setL({ ...l, source: e.target.value })}>
+            {SOURCES_LIEN.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+        </label>
+        <label className="field"><span>Téléphone du client (facultatif)</span>
+          <input inputMode="tel" value={l.telephone} onChange={(e) => setL({ ...l, telephone: e.target.value })} />
+        </label>
+        <label className="field"><span>E-mail du client (facultatif)</span>
+          <input inputMode="email" value={l.email} onChange={(e) => setL({ ...l, email: e.target.value })} />
+        </label>
+        <label className="field"><span>Note interne (facultatif)</span>
+          <input value={l.note} maxLength={300} placeholder="François, Peugeot 106…" onChange={(e) => setL({ ...l, note: e.target.value })} />
+        </label>
+      </div>
+      {l.prixFixe && prixCents && partCents !== null && (
+        <p className="muted">Marge SECOTO : {formatCents(prixCents - partCents)}.</p>
+      )}
+      <div className="actions-row">
+        <button className="btn primary small" type="button" disabled={busy || !ok} onClick={creer}>
+          {busy ? "Création…" : "Créer le lien"}
+        </button>
+      </div>
+      {error && <div className="alert error" role="alert">{error}</div>}
+      {lien && (
+        <>
+          <div className="alert success" role="status">Lien créé : {formatCents(lien.prix_cents)}, valable jusqu’au {new Date(lien.valable_jusqu_au).toLocaleDateString("fr-FR")}.</div>
+          <label className="field"><span>Lien de réservation</span>
+            <input readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} />
+          </label>
+          <label className="field"><span>Message pour le client{l.source === "leboncoin" ? " (sans lien : Leboncoin)" : ""}</span>
+            <textarea rows={9} value={message} readOnly />
+          </label>
+          <div className="actions-row">
+            <button className="btn ghost small" type="button" onClick={() => copier(lien.url, () => setCopie("lien"))}>{copie === "lien" ? "Copié ✓" : "Copier le lien"}</button>
+            <button className="btn ghost small" type="button" onClick={() => copier(message, () => setCopie("message"))}>{copie === "message" ? "Copié ✓" : "Copier le message"}</button>
+          </div>
+        </>
+      )}
+    </details>
   );
 }
