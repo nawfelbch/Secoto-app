@@ -54,3 +54,98 @@ export function centimes(saisie) {
   const c = Math.round(Number(t) * 100);
   return c > 0 ? c : null;
 }
+
+// ---------------------------------------------------------------------------
+// 167 : lien de réservation, audit.
+// ---------------------------------------------------------------------------
+export const COMMISSION_CENTS = 7500;
+
+export const SOURCES_LIEN = [
+  { value: "leboncoin", label: "Leboncoin" },
+  { value: "sms", label: "SMS" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "telephone", label: "Téléphone" },
+  { value: "email", label: "E-mail" },
+  { value: "autre", label: "Autre" },
+];
+
+/** Part transporteur proposée par défaut : prix client moins la commission SECOTO. */
+export function partenaireParDefaut(prixCents) {
+  const p = Number(prixCents) || 0;
+  return p > COMMISSION_CENTS ? p - COMMISSION_CENTS : null;
+}
+
+function jourMois(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" });
+}
+
+/**
+ * Message à coller pour le client avec son lien de réservation.
+ * Leboncoin : jamais de lien, on renvoie vers Google.
+ */
+export function messageLien(r, { depart, arrivee, mode, distanceKm, date, source, formatCents }) {
+  if (!r?.url) return "";
+  const km = Math.round(Number(distanceKm) || 0);
+  const lignes = [
+    "Bonjour,",
+    `Pour votre transport de ${depart} à ${arrivee}${km ? ` (environ ${km} km)` : ""}, ${mode === "convoyage" ? "en convoyage par chauffeur" : "sur camion plateau"}${date ? `, à partir du ${jourMois(date)}` : ""} :`,
+  ];
+  const std = r.offres?.find?.((o) => o.cle === "standard");
+  const exp = r.offres?.find?.((o) => o.cle === "express");
+  if (std || exp) {
+    if (std) lignes.push(`• ${formatCents(std.client_cents)}, avec un départ dans les 5 jours`);
+    if (exp) lignes.push(`• ${formatCents(exp.client_cents)} en Express, départ sous 48 h`);
+  } else {
+    lignes.push(`• ${formatCents(r.prix_cents)}`);
+  }
+  lignes.push("C'est le prix total, sans frais supplémentaires, avec un transporteur validé par SECOTO. Rien n'est à payer à la réservation : vous réglez à la livraison.");
+  if (source === "leboncoin") {
+    lignes.push("Pour réserver, tapez SECOTO transport sur Google.");
+  } else {
+    const jusqua = jourMois(r.valable_jusqu_au);
+    lignes.push(`Réservez en 1 minute avec ce lien${jusqua ? ` (prix garanti jusqu'au ${jusqua})` : ""} :`, r.url);
+  }
+  lignes.push("L'Équipe SECOTO");
+  return lignes.join("\n");
+}
+
+/** Pourcentage arrondi, ou « — » si le dénominateur est nul. */
+export function taux(n, d) {
+  const a = Number(n) || 0;
+  const b = Number(d) || 0;
+  return b > 0 ? `${Math.round((a / b) * 100)} %` : "—";
+}
+
+/**
+ * Résultat net estimé de la période : marge − cotisations estimées (sur la
+ * marge) − publicité saisie à la main. Rentabilité Google : marge des courses
+ * livrées venues de Google comparée à la dépense saisie.
+ */
+export function syntheseAudit(a, { pubCents = 0, tauxCotisations = 21.2 } = {}) {
+  const marge = Number(a?.realise?.marge_cents) || 0;
+  const cotisations = Math.round(marge * (Number(tauxCotisations) || 0) / 100);
+  const pub = Math.max(0, Number(pubCents) || 0);
+  const google = (a?.sources || []).find((s) => s.source === "google") || {};
+  const margeGoogle = Number(google.marge_cents) || 0;
+  const livreesGoogle = Number(google.livrees) || 0;
+  const courses = Number(a?.realise?.courses) || 0;
+  return {
+    marge,
+    cotisations,
+    pub,
+    net: marge - cotisations - pub,
+    panierMoyen: courses ? Math.round((Number(a.realise.ca_cents) || 0) / courses) : 0,
+    margeMoyenne: courses ? Math.round(marge / courses) : 0,
+    google: {
+      devis: Number(google.devis) || 0,
+      livrees: livreesGoogle,
+      marge: margeGoogle,
+      gain: margeGoogle - pub,
+      coutParCourse: livreesGoogle ? Math.round(pub / livreesGoogle) : null,
+      rentable: pub > 0 ? margeGoogle >= pub : null,
+    },
+  };
+}

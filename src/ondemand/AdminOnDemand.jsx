@@ -4,6 +4,8 @@ import AdminOffres from "./AdminOffres";
 import AdminPrixProposes from "./AdminPrixProposes";
 import AdminSoldes from "./AdminSoldes";
 import DevisRapide from "./DevisRapide";
+import OffresCourse from "./OffresCourse";
+import AdminAudit from "./AdminAudit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { admin, formatCents, formatDateTime, libelleReglement, ORDER_STATUS_LABEL, PAYMENT_STATE_LABEL, toCsv } from "../lib/onDemand";
 import { telephoneLisible } from "../lib/contactDevis";
@@ -14,6 +16,7 @@ const TABS = [
   { key: "orders", label: "Commandes" },
   { key: "devis_rapide", label: "Devis rapide" },
   { key: "soldes", label: "Soldes & dettes" },
+  { key: "audit", label: "Audit" },
   { key: "quotes", label: "Devis à établir" },
   { key: "grids", label: "Barèmes & réglages" },
   { key: "offres", label: "Offres" },
@@ -122,6 +125,7 @@ export default function AdminOnDemand({ flags, onFlagsChange, transporters = [],
       {tab === "orders" && <AdminOrders orders={data.orders} busy={busy} run={run} transporters={transporters} relation={Boolean(flags?.mise_en_relation_v2)} />}
       {tab === "devis_rapide" && <DevisRapide />}
       {tab === "soldes" && <AdminSoldes />}
+      {tab === "audit" && <AdminAudit />}
       {tab === "quotes" && <AdminQuotes flags={flags} quotes={data.quotes} busy={busy} run={run} />}
       {tab === "offres" && <AdminOffres flags={flags} onFlagsChange={onFlagsChange} />}
       {tab === "grids" && <AdminGrids grids={data.grids} flags={flags} busy={busy} run={run} onFlagsChange={onFlagsChange} />}
@@ -240,6 +244,7 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
             Modifiable à tout moment, même en cours de mission. Si le prix change après encaissement,
             le complément ou le remboursement se traite à la main : rien n’est débité automatiquement.
           </p>
+          <OffresCourse order={o} />
           {["searching_partner", "no_partner", "awaiting_payment"].includes(o.status) && <TransporteursAAppeler order={o} />}
           <div className="actions-row">
             <button className="btn ghost small" type="button" disabled={busy} onClick={() => run(() => admin.rebroadcast(o.id), "Nouvelle diffusion lancée.")}>Rediffuser</button>

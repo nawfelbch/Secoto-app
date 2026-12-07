@@ -402,6 +402,19 @@ export const admin = {
   detteAnnuler: (id, motif) => rpc("secoto_admin_dette_annuler", { p_commission_id: id, p_motif: motif }),
   devisRapide: (payload, route) => rpc("secoto_admin_devis_rapide", { p_payload: payload, p_route: route }),
   relancerEmail: (orderId, message = null) => rpc("secoto_admin_od_relancer_email", { p_order_id: orderId, p_message: message }),
+  // 167 : lien de réservation, retrait d'un transporteur, inscrits non validés, audit.
+  lienReservation: (payload, route, { prixCents = null, partenaireCents = null, source = null, telephone = null, email = null, note = null } = {}) =>
+    rpc("secoto_admin_lien_reservation", {
+      p_payload: payload, p_route: route, p_prix_cents: prixCents, p_partenaire_cents: partenaireCents,
+      p_source: source, p_telephone: telephone, p_email: email, p_note: note,
+    }),
+  offresCourse: (orderId) => rpc("secoto_admin_od_offres", { p_order_id: orderId }),
+  retirerPartenaire: (orderId, partnerId, motif, prevenir = false) =>
+    rpc("secoto_admin_od_retirer_partenaire", { p_order_id: orderId, p_partner_id: partnerId, p_motif: motif, p_prevenir: Boolean(prevenir) }),
+  retablirPartenaire: (orderId, partnerId) => rpc("secoto_admin_od_retablir_partenaire", { p_order_id: orderId, p_partner_id: partnerId }),
+  emailNonValides: (orderId, envoyer = false, message = null) =>
+    rpc("secoto_admin_od_email_non_valides", { p_order_id: orderId, p_envoyer: Boolean(envoyer), p_message: message }),
+  auditGlobal: (debut, fin) => rpc("secoto_admin_audit", { p_debut: debut, p_fin: fin }),
   prixProposes: () => rpc("secoto_admin_offres_prix_proposes", {}),
   deciderPrix: (offerId, accepter) => rpc("secoto_admin_offre_prix_decider", { p_offer_id: offerId, p_accepter: Boolean(accepter) }),
   setPartnerPay: (id, cents, override, note) => rpc("secoto_admin_od_set_partner_pay", { p_order_id: id, p_partner_pay_cents: cents, p_override: override, p_note: note }),
