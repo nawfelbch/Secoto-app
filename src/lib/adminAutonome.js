@@ -1,15 +1,26 @@
 // 166 : petites fonctions pures des écrans « Soldes & dettes » et « Devis rapide ».
-import { classeDuGabarit } from "./gabarits.js";
+import { classeDuGabarit, GABARITS_DIMENSIONS } from "./gabarits.js";
 
 export const TELEPHONE_SECOTO = "33783278231";
 
 /** Charge utile d'un devis rapide (mêmes champs qu'une vraie demande). */
-export function payloadDevisRapide({ pickup, delivery, mode, gabarit, rolling, date }) {
+const nombre = (v) => {
+  const n = Number(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+export function payloadDevisRapide({ pickup, delivery, mode, gabarit, rolling, date, poids, longueur, hauteur }) {
   const g = gabarit || "berline";
   const vehicule = {
     class: classeDuGabarit(g), model: "Devis rapide", gabarit: g,
     rolling: mode === "convoyage" ? true : Boolean(rolling), category: "standard", constraints: [],
   };
+  // 171 : caravane, camping-car — poids et dimensions exigés par le barème.
+  if (GABARITS_DIMENSIONS.includes(g)) {
+    vehicule.weight_kg = nombre(poids);
+    vehicule.length_m = nombre(longueur);
+    vehicule.height_m = nombre(hauteur);
+  }
   return {
     mode, pickup, delivery, vehicle: vehicule, vehicles: [vehicule],
     schedule: { slot: "journee", pickup_date: date, flexibility_days: 2 },
