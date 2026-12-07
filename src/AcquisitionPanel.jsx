@@ -75,7 +75,7 @@ export default function AcquisitionPanel() {
               ))}
             </ul>
             <p className="muted dir-note">
-              « Google naturel » : visiteurs venus de la recherche Google sans publicité (la campagne indique la page du site qui les a amenés). « Site » : autres visiteurs du site vitrine. « (direct) » : visites sans lien de campagne (bouche-à-oreille, Leboncoin, appli).
+              « Google naturel » : visiteurs venus de la recherche Google sans publicité (la campagne indique la page du site qui les a amenés). Depuis le 7/12, ChatGPT, Bing, Facebook… apparaissent sous leur nom ; « Site (visite directe) » : visiteurs arrivés directement sur le site vitrine. « (direct) » : visites sans lien de campagne (bouche-à-oreille, appli).
             </p>
           </>
         )}

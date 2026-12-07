@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { humanizeError } from "../lib/humanError";
 import { admin, formatCents } from "../lib/onDemand";
 import { centimes, syntheseAudit, taux } from "../lib/adminAutonome";
+import { libelleSource } from "../lib/sourcesProvenance";
 
 const CLE_PUB = "secoto:audit-pub";
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -122,7 +123,7 @@ export default function AdminAudit() {
               <tbody>
                 {(a.sources || []).map((x) => (
                   <tr key={x.source}>
-                    <td>{x.source}</td><td>{x.devis}</td><td>{x.commandes}</td><td>{x.livrees}</td>
+                    <td>{libelleSource(x.source)}</td><td>{x.devis}</td><td>{x.commandes}</td><td>{x.livrees}</td>
                     <td>{taux(x.commandes, x.devis)}</td><td>{formatCents(x.ca_cents)}</td><td><strong>{formatCents(x.marge_cents)}</strong></td>
                   </tr>
                 ))}

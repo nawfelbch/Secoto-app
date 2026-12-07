@@ -26,8 +26,8 @@ test("Google naturel : venu du site depuis Google, ou de Google directement, jam
   assert.deepEqual(provenanceNaturelle({ gclid: "abc" }, "https://www.google.fr/"), { gclid: "abc" });
   assert.deepEqual(provenanceNaturelle({ utm_source: "site", utm_campaign: "accueil" }, ""), { utm_source: "site", utm_campaign: "accueil" });
   assert.equal(libelleSource("google-naturel"), "Google naturel");
-  assert.equal(libelleSource("site"), "Site (autres visites)");
-  assert.equal(libelleSource("google"), "google");
+  assert.equal(libelleSource("site"), "Site (visite directe)");
+  assert.equal(libelleSource("google"), "Google Ads");
 });
 
 test("migration 098 : barème public en lecture seule, sans rémunération transporteur", () => {
