@@ -10,6 +10,7 @@ import {
   cancelOrder, cancelPreview, cancellationNotice, cancellationPolicy,
   formatCents, formatDateTime, myOrders, myQuotes, orderHeadline, paymentExplanation,
   OFFRE_LIBELLE, isDiffereOrder, isReglementArrivee, MODE_REGLEMENT_LIBELLE, reproposerCommande,
+  carteDemandeePlusTard, envoyerSansCarte,
 } from "../lib/onDemand";
 import { memoriserOffre } from "../lib/offres";
 import { ChoixReglement, GarantiePaiement, ReglementLivraison } from "./ReglementArrivee";
@@ -138,6 +139,21 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
               {isReglementArrivee(order) && ["searching_partner", "awaiting_payment"].includes(order.status) && (
                 <ChoixReglement order={order} onChange={(o) => setOrders((list) => (list || []).map((x) => (x.id === o.id ? o : x)))} />
               )}
+              {/* 175 : groupe « carte plus tard » — carte demandée quand un transporteur est disponible. */}
+              {carteDemandeePlusTard(order) && order.status === "searching_partner" && (order.garantie_demandee_at ? (
+                <div className="alert od-dispo-garantir" role="alert">
+                  <strong>Un {order.mode === "convoyage" ? "convoyeur" : "transporteur"} validé par SECOTO est disponible.</strong>{" "}
+                  Garantissez votre paiement pour confirmer votre transport : le montant est réservé sur votre carte, débité seulement une fois votre véhicule livré.
+                  <div className="actions-row">
+                    <button className="btn primary small" type="button" disabled={busyId === order.id} onClick={async () => {
+                      setBusyId(order.id);
+                      try { await payNow(order.payment_id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
+                    }}>Garantir mon paiement</button>
+                  </div>
+                </div>
+              ) : (
+                <p className="muted">Aucune carte demandée pour l’instant : vous êtes prévenu dès qu’un transporteur est disponible.</p>
+              ))}
               {/* 172 : transporteur validé — montant réservé sur la carte, débité à la livraison. */}
               {isReglementArrivee(order) && ["partner_confirmed", "picked_up"].includes(order.status) && empreintes[order.id] && (
                 <GarantiePaiement empreinte={empreintes[order.id]} busy={busyId === order.id} onGarantir={async () => {
@@ -197,7 +213,13 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
                     try { await payNow(order.payment_id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
                   }}>Valider le paiement</button>
                 )}
-                {order.funding === "card" && (order.status === "awaiting_payment" || order.payment_status === "capture_failed" || order.payment_status === "failed") && order.status !== "cancelled"
+                {carteDemandeePlusTard(order) && order.status === "awaiting_payment" && (
+                  <button className="btn primary small" type="button" disabled={busyId === order.id} onClick={async () => {
+                    setBusyId(order.id);
+                    try { await envoyerSansCarte(order.id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
+                  }}>Envoyer ma demande — sans carte</button>
+                )}
+                {order.funding === "card" && !(carteDemandeePlusTard(order) && order.status === "awaiting_payment") && (order.status === "awaiting_payment" || order.payment_status === "capture_failed" || order.payment_status === "failed") && order.status !== "cancelled"
                   && !(isReglementArrivee(order) && order.status === "delivered") && (
                   <button className="btn primary small" type="button" disabled={busyId === order.id} onClick={async () => {
                     setBusyId(order.id);

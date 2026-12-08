@@ -91,6 +91,10 @@ export const DELAI_VIREMENT_H = 48;
 export function isReglementArrivee(order) {
   return order?.debit_a_livraison === true;
 }
+// 175 : groupe « carte plus tard » dont le paiement n'est pas encore garanti.
+export function carteDemandeePlusTard(order) {
+  return Boolean(order?.carte_differee) && isReglementArrivee(order) && !["paid", "requires_capture"].includes(order?.payment_status);
+}
 export const MODES_REGLEMENT = [
   { cle: "carte", libelle: "Carte bancaire", detail: "Prélevée automatiquement à l’arrivée du véhicule." },
   { cle: "klarna", libelle: "Klarna", detail: `${KLARNA_3_FOIS} ${KLARNA_AVERTISSEMENT} Sans paiement sous ${DELAI_KLARNA_H} h après l’arrivée, la carte est prélevée.` },

@@ -11,7 +11,7 @@ import {
   GABARITS, GABARITS_DIMENSIONS, MANUAL_REASONS, SLOTS, VEHICLE_CONSTRAINTS, classeDuGabarit, erreurDimensions, gabaritValide, ressembleAMoto,
   OFFER_WINDOW_HOURS, TVA_MENTION, MODE_REGLEMENT_LIBELLE,
   bookQuote, bookQuoteOffre, cancellationPolicy, klarnaSousPrix, fenetreLibelle, transporteursLibelle, formatCents, formatDateTime, paymentExplanation, publicQuote,
-  monStatutPro, rememberAnonQuote, requestQuote, reserverVirementPro, subscriptionOverview,
+  envoyerSansCarte, monStatutPro, rememberAnonQuote, requestQuote, reserverVirementPro, subscriptionOverview,
 } from "../lib/onDemand";
 import { acceptPaymentWaiver, fetchPayment, payNow, watchPayment } from "../lib/payments";
 import { evenement } from "../lib/consentement";
@@ -311,6 +311,19 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
     }
   }
 
+  async function envoyerDemandeSansCarte() {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await envoyerSansCarte(order.id);
+      if (r?.order) setOrder(r.order);
+    } catch (e) {
+      setError(humanizeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function pay() {
     setBusy(true);
     setError("");
@@ -342,6 +355,8 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
   const differe = order?.debit_a_confirmation === true;
   // 100 : règlement à l'arrivée -> 0 € aujourd'hui, carte enregistrée en garantie.
   const arrivee = order ? order.debit_a_livraison === true : Boolean(flags?.reglement_arrivee) && !devisDirect && !useSubscription;
+  // 175 : groupe « carte plus tard » — la carte n'est demandée qu'une fois un transporteur disponible.
+  const sansCarte = Boolean(arrivee && order?.carte_differee && !guaranteed && !virementPro);
   const choisirOffre = (cle) => { setOffre(cle); memoriserOffre(quote?.id, cle); };
 
   return (
@@ -650,8 +665,25 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
               </button>
             </div>
           )}
+          {sansCarte && order.status === "awaiting_payment" && (
+            <div className="od-sans-carte" role="note">
+              <strong>Aucune carte demandée aujourd’hui</strong>
+              <span>Envoyez votre demande aux transporteurs validés par SECOTO. Dès que l’un d’eux est disponible, nous vous prévenons : vous garantissez alors votre paiement pour confirmer. Vous ne payez rien tant que votre véhicule n’est pas livré.</span>
+              <button className="btn primary" type="button" disabled={busy || !online} onClick={envoyerDemandeSansCarte}>
+                {busy ? "Envoi…" : "Envoyer ma demande — sans carte"}
+              </button>
+            </div>
+          )}
+          {sansCarte && order.status !== "awaiting_payment" && (
+            <div className="alert success">
+              <strong>Demande envoyée aux transporteurs validés par SECOTO.</strong>{" "}
+              Aucune carte demandée pour l’instant : dès qu’un transporteur est disponible, vous êtes prévenu par e-mail et dans l’application pour garantir votre paiement.
+              {" "}Vous réglez {formatCents(order.client_price_cents ?? order.collect_cents)} seulement une fois votre véhicule livré.
+              <div className="actions-row"><button className="btn primary small" type="button" onClick={() => onBooked?.(order)}>Suivre ma commande</button></div>
+            </div>
+          )}
           {arrivee && !guaranteed && <ChoixReglement order={order} onChange={setOrder} disabled={busy} />}
-          {order.funding === "card" && payment && !guaranteed && (
+          {order.funding === "card" && payment && !guaranteed && !sansCarte && (
             <>
               {payment.waiverRequired && !payment.waiverAccepted && (
                 <RenonciationRetractation checked={waiver} onChange={setWaiver} arrivee={arrivee} />
