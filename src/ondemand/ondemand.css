@@ -288,3 +288,6 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 .od-rappel-form { padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border, #ddd); }
 .od-rappel-form label { display: grid; gap: 4px; width: 100%; }
 .od-rappel-moments { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 174 : pro validé -> réservation sans carte, virement après livraison. */
+.od-virement-pro { display: grid; gap: 8px; margin: 12px 0; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--accent, #3b82f6); }

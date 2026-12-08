@@ -16,6 +16,6 @@ test("146 : le site reçoit les prix client Navette Pro, jamais la rémunératio
 test("146 : lien « Créer mon compte pro » du site — inscription, profil Professionnel déjà choisi", () => {
   const app = lire("src/App.jsx");
   assert.match(app, /get\("compte"\) === "pro"/);
-  assert.match(app, /useState\(\(\) => \(lienComptePro\(\) \? "pro" : "particulier"\)\)/);
+  assert.match(app, /useState\(\(\) => \(proInitial \|\| lienComptePro\(\) \? "pro" : "particulier"\)\)/);
   assert.match(app, /lienComptePro\(\)( \|\| codeDuLien\(window\.location\.search\))? \? \{ mode: "signup" \} : null/);
 });

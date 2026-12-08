@@ -11,7 +11,7 @@ import {
   GABARITS, GABARITS_DIMENSIONS, MANUAL_REASONS, SLOTS, VEHICLE_CONSTRAINTS, classeDuGabarit, erreurDimensions, gabaritValide, ressembleAMoto,
   OFFER_WINDOW_HOURS, TVA_MENTION, MODE_REGLEMENT_LIBELLE,
   bookQuote, bookQuoteOffre, cancellationPolicy, klarnaSousPrix, fenetreLibelle, transporteursLibelle, formatCents, formatDateTime, paymentExplanation, publicQuote,
-  rememberAnonQuote, requestQuote, subscriptionOverview,
+  monStatutPro, rememberAnonQuote, requestQuote, reserverVirementPro, subscriptionOverview,
 } from "../lib/onDemand";
 import { acceptPaymentWaiver, fetchPayment, payNow, watchPayment } from "../lib/payments";
 import { evenement } from "../lib/consentement";
@@ -75,6 +75,15 @@ function CompteCta({ prix, onCompte }) {
 }
 
 export default function OnDemandBooking({ flags, onBooked, initialQuote = null, anonyme = false, onNeedAccount = null, reserverAussitot = false, clientPro = false }) {
+  // 174 : pro validé par SECOTO -> peut réserver sans carte (virement après livraison).
+  const [statutPro, setStatutPro] = useState(null);
+  const [virementPro, setVirementPro] = useState(false);
+  useEffect(() => {
+    if (!clientPro || anonyme) return undefined;
+    let actif = true;
+    monStatutPro().then((r) => { if (actif) setStatutPro(r); });
+    return () => { actif = false; };
+  }, [clientPro, anonyme]);
   const [step, setStep] = useState(initialQuote ? 4 : 0);
   // Repris du site vitrine (?vehicle=…&service=…) : le modele et le mode sont
   // pre-remplis. Les adresses, elles, sont toujours resaisies et verifiees.
@@ -280,6 +289,21 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
         setPayment(await fetchPayment(result.order.payment_id));
       }
       setStep(5);
+    } catch (e) {
+      setError(humanizeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reserverParVirement() {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await reserverVirementPro(order.id);
+      if (r?.order) setOrder(r.order);
+      setVirementPro(true);
+      if (order.payment_id) setPayment(await fetchPayment(order.payment_id));
     } catch (e) {
       setError(humanizeError(e));
     } finally {
@@ -617,6 +641,15 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
           {arrivee && !guaranteed && <ZeroPreleve montantCents={order.client_price_cents ?? order.collect_cents} />}
           {arrivee && !guaranteed && <FriseConfiance mode={order.mode} compact />}
           <p>{paymentExplanation(order)}</p>
+          {arrivee && !guaranteed && statutPro?.valide && statutPro?.virement && (
+            <div className="od-virement-pro" role="note">
+              <strong>Compte pro validé par SECOTO</strong>
+              <span>Réservez sans carte : vous réglez {formatCents(order.client_price_cents ?? order.collect_cents)} par virement après la livraison, sur facture.</span>
+              <button className="btn primary" type="button" disabled={busy || !online} onClick={reserverParVirement}>
+                {busy ? "Envoi…" : "Réserver sans carte — virement après livraison"}
+              </button>
+            </div>
+          )}
           {arrivee && !guaranteed && <ChoixReglement order={order} onChange={setOrder} disabled={busy} />}
           {order.funding === "card" && payment && !guaranteed && (
             <>
@@ -636,7 +669,15 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
               {payment.status === "processing" && <p className="muted">En attente de la confirmation de votre banque…</p>}
             </>
           )}
-          {guaranteed && arrivee && (
+          {guaranteed && arrivee && virementPro && (
+            <div className="alert success">
+              <strong>Demande envoyée aux transporteurs validés par SECOTO.</strong>{" "}
+              Aucune carte demandée : vous réglez {formatCents(order.client_price_cents ?? order.collect_cents)} par virement après la livraison. L’IBAN et la référence vous sont envoyés à la livraison.
+              {" "}Vous êtes notifié dès qu’un transporteur confirme.
+              <div className="actions-row"><button className="btn primary small" type="button" onClick={() => onBooked?.(order)}>Suivre ma commande</button></div>
+            </div>
+          )}
+          {guaranteed && arrivee && !virementPro && (
             <div className="alert success">
               <strong>Demande envoyée aux transporteurs vérifiés.</strong>{" "}
               Carte enregistrée : 0 € prélevé. Vous réglez {formatCents(order.client_price_cents ?? order.collect_cents)} à l’arrivée du véhicule
