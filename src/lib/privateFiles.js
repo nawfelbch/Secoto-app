@@ -1,4 +1,5 @@
 import { supabase, supabaseAnonKey, supabaseUrl } from "../supabaseClient";
+import { estDoublonStockage } from "./stockageErreurs.js";
 
 // ============================================================================
 // SECOTO — dépôt et lecture des fichiers privés (preuves terrain, documents).
@@ -173,7 +174,9 @@ export async function uploadPrivateFile({
       return await uploadOnce({ bucket, path, file, accessToken, onProgress, signal, timeoutMs });
     } catch (error) {
       if (error?.name === "AbortError") throw error;
-      if (error?.status === 409 && await verifyExistingObject(bucket, path)) {
+      // Supabase Storage répond 400 avec { statusCode: "409", error: "Duplicate" }
+      // quand le fichier existe déjà (photo envoyée, réponse perdue) : c'est un succès.
+      if (estDoublonStockage(error) && await verifyExistingObject(bucket, path)) {
         onProgress?.(100);
         return { duplicate: true };
       }
