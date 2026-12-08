@@ -24,8 +24,8 @@ test("SceneDelegate compilé avec l'app et transmet les liens à Capacitor", () 
   assert.match(swift, /continue userActivity/);
 });
 
-test("version 2.5.5 partout", () => {
-  assert.match(lire("ios/App/App/Info.plist"), /<string>2\.5\.5<\/string>/);
-  assert.match(lire("codemagic.yaml"), /IOS_MARKETING_VERSION: "2\.5\.5"/);
-  assert.doesNotMatch(lire("ios/App/App.xcodeproj/project.pbxproj"), /MARKETING_VERSION = 2\.5\.4;/);
+test("version 2.5.6 partout", () => {
+  assert.match(lire("ios/App/App/Info.plist"), /<string>2\.5\.6<\/string>/);
+  assert.match(lire("codemagic.yaml"), /IOS_MARKETING_VERSION: "2\.5\.6"/);
+  assert.doesNotMatch(lire("ios/App/App.xcodeproj/project.pbxproj"), /MARKETING_VERSION = 2\.5\.5;/);
 });
