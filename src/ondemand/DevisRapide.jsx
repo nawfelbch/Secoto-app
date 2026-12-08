@@ -6,7 +6,7 @@ import { useState } from "react";
 import VerifiedAddressField from "./VerifiedAddressField";
 import { humanizeError } from "../lib/humanError";
 import { admin, formatCents } from "../lib/onDemand";
-import { GABARITS } from "../lib/gabarits";
+import { erreurDimensions, GABARITS, GABARITS_DIMENSIONS } from "../lib/gabarits";
 import { centimes, dateParDefaut, messageDevis, messageLien, partenaireParDefaut, payloadDevisRapide, SOURCES_LIEN } from "../lib/adminAutonome";
 
 export default function DevisRapide() {
@@ -17,7 +17,10 @@ export default function DevisRapide() {
   const [copie, setCopie] = useState(false);
   const [route, setRoute] = useState(null);
   const set = (p) => { setF((x) => ({ ...x, ...p })); setRes(null); setRoute(null); };
-  const pret = f.pickup?.verified && f.delivery?.verified && f.date;
+  const dimensions = GABARITS_DIMENSIONS.includes(f.gabarit);
+  // 171 : caravane et camping-car — le barème exige poids, longueur et hauteur.
+  const erreurDim = erreurDimensions({ gabarit: f.gabarit, weight_kg: f.poids, length_m: f.longueur, height_m: f.hauteur });
+  const pret = f.pickup?.verified && f.delivery?.verified && f.date && !erreurDim;
 
   async function calculer() {
     setBusy(true); setError(""); setRes(null); setCopie(false);
@@ -61,10 +64,24 @@ export default function DevisRapide() {
             </select>
           </label>
         )}
+        {dimensions && (
+          <>
+            <label className="field"><span>Poids (kg, PTAC)</span>
+              <input inputMode="numeric" value={f.poids || ""} placeholder="ex. 1300" onChange={(e) => set({ poids: e.target.value })} />
+            </label>
+            <label className="field"><span>Longueur (m, flèche comprise)</span>
+              <input inputMode="decimal" value={f.longueur || ""} placeholder="ex. 6,5" onChange={(e) => set({ longueur: e.target.value })} />
+            </label>
+            <label className="field"><span>Hauteur (m)</span>
+              <input inputMode="decimal" value={f.hauteur || ""} placeholder="ex. 2,6" onChange={(e) => set({ hauteur: e.target.value })} />
+            </label>
+          </>
+        )}
         <label className="field"><span>Date de prise en charge</span>
           <input type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} />
         </label>
       </div>
+      {dimensions && erreurDim && <p className="muted">{erreurDim}</p>}
       <div className="actions-row">
         <button className="btn primary" type="button" disabled={!pret || busy} onClick={calculer}>{busy ? "Calcul…" : "Calculer le prix"}</button>
       </div>
