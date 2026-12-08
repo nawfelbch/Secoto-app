@@ -219,6 +219,11 @@ export function lireAnonQuote() {
   try { return sessionStorage.getItem(CLE_DEVIS_ANONYME) || null; } catch { return null; }
 }
 
+// 174 : pro validé par SECOTO -> réservation sans carte, virement après livraison.
+export const reserverVirementPro = (orderId) => rpc("secoto_od_reserver_virement_pro", { p_order_id: orderId });
+// Lu à part (et jamais bloquant) : le profil se charge même si le SQL 174 manque.
+export const monStatutPro = () => rpc("secoto_mon_statut_pro", {}).catch(() => null);
+
 // 173 : « Être rappelé » — avec le jeton du devis sans compte, ou le compte connecté.
 export const demanderRappel = (quoteId, token, telephone, moment) =>
   rpc("secoto_demande_rappel", { p_quote_id: quoteId, p_token: token || null, p_telephone: telephone || null, p_moment: moment || "maintenant" },

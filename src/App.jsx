@@ -170,6 +170,7 @@ import {
   countAvailability,
 } from "./lib/applicationOffer";
 import "./index.css";
+import { ARGUMENTS_PRO, espaceInitial, memoriserEspace } from "./lib/espacePublic";
 
 /* ============================================================
    Petits composants UI
@@ -1117,7 +1118,7 @@ function lienComptePro() {
   try { return new URLSearchParams(window.location.search).get("compte") === "pro"; } catch { return false; }
 }
 
-function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitial = null, onMissionAccessComplete }) {
+function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitial = null, proInitial = false, onMissionAccessComplete }) {
   const claimMode = Boolean(claimInvite?.token || claimInvite?.code);
   const [authMode, setAuthMode] = useState(claimMode ? "mission" : modeInitial || (repriseLien ? "signup" : "login"));
   // Devis sans compte (lien de paiement ou demande qui vient d'être faite) :
@@ -1133,7 +1134,7 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
   const [emploieDesConvoyeurs, setEmploieDesConvoyeurs] = useState(false);
   const [receivesStandardPlateau, setReceivesStandardPlateau] = useState(true);
   const [luxuryClosedTransportRequested, setLuxuryClosedTransportRequested] = useState(false);
-  const [clientType, setClientType] = useState(() => (lienComptePro() ? "pro" : "particulier"));
+  const [clientType, setClientType] = useState(() => (proInitial || lienComptePro() ? "pro" : "particulier"));
   // 075 : la case d'acceptation n'apparaît que si l'interrupteur est allumé.
   const [conditions, setConditions] = useState(null);
   const [conditionsCochees, setConditionsCochees] = useState(false);
@@ -1534,7 +1535,11 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
    Landing publique — un seul chemin : s'identifier puis commander
 ============================================================ */
 
-function PublicLanding({ onShowAuth, onNeedAccount }) {
+function PublicLanding({ onShowAuth, onNeedAccount, onComptePro }) {
+  // 174 : deux portails, Particuliers (par défaut, annonces grand public) et Pros.
+  const [espace, setEspace] = useState(() => espaceInitial());
+  const choisirEspace = (e) => { setEspace(e); memoriserEspace(e); };
+  const pro = espace === "pro";
   // Le site vitrine peut arriver avec ?from=…&to=…&vehicle=…&service=… .
   // On garde ce qui est exploitable pour pré-remplir la demande APRÈS
   // identification : les adresses, elles, seront revérifiées une par une.
@@ -1579,17 +1584,38 @@ function PublicLanding({ onShowAuth, onNeedAccount }) {
       </header>
 
       <section className="hero">
+        <div className="espace-choix" role="tablist" aria-label="Vous êtes">
+          <button type="button" role="tab" aria-selected={!pro} className={`pick-tile ${!pro ? "selected" : ""}`} onClick={() => choisirEspace("particulier")}>Je suis un particulier</button>
+          <button type="button" role="tab" aria-selected={pro} className={`pick-tile ${pro ? "selected" : ""}`} onClick={() => choisirEspace("pro")}>Je suis un professionnel</button>
+        </div>
         <span className="hero-badge">Auto • Moto • Utilitaire • France &amp; Europe</span>
-        {arrivee ? (
+        {pro ? (
           <>
-            <h2 className="hero-title">Votre prix en une minute. Vous ne payez qu’à l’arrivée du véhicule.</h2>
-            <p className="hero-zero"><strong>0 € aujourd’hui</strong> · réglez à la livraison : carte, Klarna, virement ou espèces</p>
+            <h2 className="hero-title">Transport de véhicules pour les professionnels.</h2>
+            <p className="hero-sub">
+              Garages, concessions, loueurs, marchands : votre prix tout de suite, vos véhicules confiés à des
+              transporteurs validés par SECOTO, un suivi et un état des lieux photo à chaque étape.
+            </p>
+            {/* Visibles aussi sur téléphone : c'est l'argumentaire du portail pro. */}
+            <ul className="espace-pro-points">
+              {ARGUMENTS_PRO.map((a) => <li key={a}>✓ {a}</li>)}
+            </ul>
+            <div className="actions-row">
+              <button type="button" className="btn primary" onClick={onComptePro}>Créer mon compte pro</button>
+              <button type="button" className="btn ghost" onClick={onShowAuth}>J’ai déjà un compte</button>
+            </div>
+            <p className="muted">Tarifs pros et Navette Pro affichés une fois connecté à votre compte pro. Pas de Klarna pour les professionnels.</p>
+          </>
+        ) : arrivee ? (
+          <>
+            <h2 className="hero-title">Votre prix en une minute. Vous ne payez rien tant que votre véhicule n’est pas livré.</h2>
+            <p className="hero-zero"><strong>0 € aujourd’hui</strong> · montant réservé quand le transporteur confirme · débité seulement une fois votre véhicule livré</p>
             <p className="hero-sub">
               Renseignez le départ, l’arrivée et le véhicule : le prix s’affiche immédiatement.
-              Vous réservez sans rien payer, la mission part à nos transporteurs vérifiés, et vous réglez une fois votre véhicule livré.
+              Vous réservez sans rien payer, la mission part aux transporteurs validés par SECOTO, et vous n’êtes débité qu’une fois votre véhicule livré.
             </p>
             <div className="hero-points">
-              <span>✓ Rien à payer avant l’arrivée</span>
+              <span>✓ Rien à payer avant la livraison</span>
               <span>✓ Prix ferme, affiché tout de suite</span>
               <span>✓ Transporteurs validés par SECOTO</span>
             </div>
@@ -1633,6 +1659,7 @@ function PublicLanding({ onShowAuth, onNeedAccount }) {
             anonyme
             flags={{ od_payments: true, reglement_arrivee: arrivee }}
             onNeedAccount={onNeedAccount}
+            clientPro={pro}
           />
           <ul className="od-steps-inline">
             <li>1. Trajet et véhicule</li>
@@ -1643,7 +1670,7 @@ function PublicLanding({ onShowAuth, onNeedAccount }) {
           </ul>
           <p className="muted" style={{ marginTop: 14 }}>
             {arrivee
-              ? "Rien n’est prélevé à la réservation : votre carte est seulement enregistrée, en garantie. Vous réglez à l’arrivée du véhicule, par carte, Klarna, virement ou espèces (jusqu’à 1 000 €). "
+              ? "Rien n’est prélevé à la réservation : votre carte est seulement enregistrée. Le montant y est réservé quand le transporteur confirme, puis débité une fois votre véhicule livré. Vous pouvez aussi régler par virement ou en espèces (jusqu’à 1 000 €). "
               : "Le paiement est encaissé et gardé en réserve 48 h, le temps qu’un transporteur accepte. Si aucun ne se rend disponible, vous êtes remboursé intégralement sous 24 h. "}
             TVA non applicable, article 293 B du CGI.
           </p>
@@ -1716,6 +1743,7 @@ function PublicEntry({ pendingClaim, repriseLien = null, onMissionAccessComplete
   const landing = (
     <PublicLanding
       onShowAuth={() => { setEntree(null); setView("auth"); }}
+      onComptePro={() => { setEntree({ mode: "signup", pro: true }); setView("auth"); }}
       onNeedAccount={(quote, mode) => {
         setEntree({ mode: mode === "login" ? "login" : "signup", reprise: repriseDepuisDevis(quote) });
         setView("auth");
@@ -1731,10 +1759,11 @@ function PublicEntry({ pendingClaim, repriseLien = null, onMissionAccessComplete
       {(!surCompte || entree) && <div hidden={surCompte}>{landing}</div>}
       {surCompte && (
         <AuthScreen
-          key={entree?.mode || "auth"}
+          key={`${entree?.mode || "auth"}${entree?.pro ? "-pro" : ""}`}
           claimInvite={pendingClaim}
           repriseLien={claimMode ? null : entree?.reprise || repriseLien}
           modeInitial={claimMode ? null : entree?.mode || null}
+          proInitial={!claimMode && Boolean(entree?.pro)}
           onMissionAccessComplete={onMissionAccessComplete}
           onBack={claimMode ? null : () => { setView("landing"); }}
         />

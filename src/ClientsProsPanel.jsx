@@ -10,7 +10,8 @@ import { libelleSource } from "./lib/sourcesProvenance";
 // ============================================================================
 // SECOTO 147 — Onglet admin « Clients pros » : toutes les infos des comptes
 // professionnels (identité, entreprise, provenance, devis, commandes, chiffre
-// d'affaires, marge, Navette Pro, trajets, dernières commandes). Lecture seule.
+// d'affaires, marge, Navette Pro, trajets, dernières commandes). 174 : bouton
+// « Valider ce pro » (réservation sans carte, virement après livraison).
 // ============================================================================
 
 const date = (v) => (v ? formatDateTime(v) : "—");
@@ -19,6 +20,35 @@ async function chargerClientsPros() {
   const { data, error } = await supabase.rpc("secoto_admin_clients_pros");
   if (error) throw error;
   return data || { total: {}, clients: [] };
+}
+
+// 174 : SECOTO valide un pro (SIREN vérifié) -> réservation sans carte, virement après livraison.
+function ValidationPro({ c }) {
+  const [valideAt, setValideAt] = useState(c.pro_valide_at || null);
+  const [busy, setBusy] = useState(false);
+  const [erreur, setErreur] = useState("");
+  async function basculer() {
+    const valider = !valideAt;
+    if (!valider && !window.confirm("Retirer la validation ? Ce client devra de nouveau enregistrer une carte.")) return;
+    setBusy(true);
+    setErreur("");
+    const { error } = await supabase.rpc("secoto_admin_pro_valider", { p_account_id: c.id, p_valide: valider });
+    setBusy(false);
+    if (error) { setErreur(humanizeError(error)); return; }
+    setValideAt(valider ? new Date().toISOString() : null);
+  }
+  return (
+    <div className="card-section">
+      <p>
+        <strong>Pro validé :</strong>{" "}
+        {valideAt ? `oui, depuis le ${date(valideAt)} — réserve sans carte, virement après livraison` : "non — carte demandée à la réservation"}
+      </p>
+      <button type="button" className={`btn small ${valideAt ? "ghost" : "primary"}`} disabled={busy} onClick={basculer}>
+        {busy ? "…" : valideAt ? "Retirer la validation" : "Valider ce pro (SIREN vérifié)"}
+      </button>
+      {erreur && <p className="alert error">{erreur}</p>}
+    </div>
+  );
 }
 
 function FicheClient({ c }) {
@@ -40,6 +70,7 @@ function FicheClient({ c }) {
         <p><strong>Inscrit le :</strong> {date(c.inscrit_le)}{c.source ? ` · via ${libelleSource(c.source)}${c.campagne ? ` (${c.campagne})` : ""}` : ""}</p>
         <p><strong>Carte enregistrée :</strong> {c.carte_enregistree ? "oui" : "non"}</p>
       </div>
+      <ValidationPro c={c} />
       <div className="kpi-grid clientpro-kpi">
         <div className="kpi-card"><span>Devis</span><strong>{c.devis}</strong><small>{c.devis_30j} sur 30 j</small></div>
         <div className="kpi-card"><span>Commandes</span><strong>{c.commandes}</strong><small>{c.livrees} livrées · {c.en_cours} en cours · {c.annulees} annulées</small></div>
