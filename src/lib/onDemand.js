@@ -66,10 +66,14 @@ import { OFFER_WINDOW_HOURS, ORDER_STATUS_LABEL, isDiffereOrder, isReglementArri
 export function orderHeadline(order) {
   if (!order) return "";
   if (order.status === "awaiting_payment") return order.funding === "subscription" ? "Réservation du forfait en cours"
+    : order.carte_differee && isReglementArrivee(order) ? "Envoyez votre demande aux transporteurs — sans carte"
     : isReglementArrivee(order) ? "Enregistrez votre carte (0 € prélevé) pour diffuser la demande"
     : "Validez votre moyen de paiement pour diffuser la demande";
   // 100 : véhicule livré, règlement encore attendu.
   if (order.status === "delivered" && order.reglement_a_payer) return "Véhicule livré : règlement à effectuer";
+  // 175 : un transporteur est disponible, le client doit garantir son paiement.
+  if (order.status === "searching_partner" && order.carte_differee && order.garantie_demandee_at
+      && !["paid", "requires_capture"].includes(order.payment_status)) return "Transporteur disponible : garantissez votre paiement";
   if (order.status === "searching_partner" || order.status === "partner_locked") {
     if (isDiffereOrder(order) && order.payment_status !== "capture_failed") {
       if (order.status === "partner_locked") return isReglementArrivee(order) ? "Un transporteur confirme votre transport" : "Un transporteur confirme : débit en cours";
@@ -221,6 +225,10 @@ export function lireAnonQuote() {
 
 // 174 : pro validé par SECOTO -> réservation sans carte, virement après livraison.
 export const reserverVirementPro = (orderId) => rpc("secoto_od_reserver_virement_pro", { p_order_id: orderId });
+// 175 : test A/B — le particulier envoie sa demande sans carte ; la carte lui est
+// demandée quand un transporteur se déclare disponible.
+export const envoyerSansCarte = (orderId) => rpc("secoto_od_envoyer_sans_carte", { p_order_id: orderId });
+export { carteDemandeePlusTard } from "./orderCopy";
 // Lu à part (et jamais bloquant) : le profil se charge même si le SQL 174 manque.
 export const monStatutPro = () => rpc("secoto_mon_statut_pro", {}).catch(() => null);
 

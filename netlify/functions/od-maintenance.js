@@ -114,6 +114,11 @@ export async function runMaintenance({ admin, stripe }) {
   const devisSms = await admin.rpc("secoto_devis_relances_sms", { p_limit: 30 });
   report.relances_devis_sms = devisSms.error ? { error: devisSms.error.message } : devisSms.data;
 
+  // 175 : test A/B « carte plus tard » — 2 h après « transporteur disponible »,
+  // relance du client (e-mail/notification, jamais de SMS) + alerte SECOTO.
+  const carteDifferee = await admin.rpc("secoto_carte_differee_tick");
+  report.carte_differee = carteDifferee.error ? { error: carteDifferee.error.message } : carteDifferee.data;
+
   // 126 : missions sans transporteur à 48 h puis 24 h du départ -> relance
   // e-mail des transporteurs compatibles (la base choisit qui, quand, une fois).
   const relancesTransporteurs = await admin.rpc("secoto_relances_transporteurs", { p_limit: 200 });

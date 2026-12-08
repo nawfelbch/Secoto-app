@@ -145,6 +145,8 @@ const RESULT_TEXT = {
   capture_failed: "Le paiement du client n’a pas pu être finalisé : la mission n’est pas confirmée. Aucune pénalité.",
   // 074 : paiement direct (plateau).
   payment_account_required: "Pour accepter les missions plateau, activez d’abord le paiement direct : le client vous paie directement, SECOTO ne garde que ses frais.",
+  // 175 : client du groupe « carte plus tard » — rien n'est attribué tant qu'il n'a pas garanti son paiement.
+  disponible: "C’est noté : vous êtes disponible. Le client est prévenu et garantit son paiement ; la mission est confirmée au premier transporteur disponible. Vous êtes notifié dans tous les cas.",
   needs_action: "Mission réservée pour vous : le client valide son paiement. Vous êtes prévenu dès que c’est fait.",
 };
 
@@ -327,7 +329,7 @@ export function OfferDetail({ offerId, onClose, onConfirmed, onOpenBank }) {
       <div className="card-top">
         <span className="badge">{offer.order_ref}</span>
         <span className={`od-pill ${available ? "is-ok" : offer.state === "confirmed" ? "is-ok" : "is-warn"}`}>
-          {available ? "Disponible" : offer.state === "confirmed" ? "Confirmée" : offer.state === "pending_capture" ? "Confirmation en cours" : offer.state === "already_assigned" ? "Déjà attribuée" : offer.state === "declined" ? "Refusée" : "Indisponible"}
+          {available ? "Disponible" : offer.state === "confirmed" ? "Confirmée" : offer.state === "pending_capture" ? "Confirmation en cours" : offer.state === "disponible" ? "Vous êtes disponible" : offer.state === "already_assigned" ? "Déjà attribuée" : offer.state === "declined" ? "Refusée" : "Indisponible"}
         </span>
       </div>
       <h3 id={`offer-${offer.id}`}>{offer.mode === "plateau" ? "Transport plateau" : "Convoyage"} · {offer.vehicle?.model}</h3>
@@ -349,13 +351,16 @@ export function OfferDetail({ offerId, onClose, onConfirmed, onOpenBank }) {
         <div><strong>Inclus</strong><ul>{offer.partner_included.map((x) => <li key={x}>{x}</li>)}</ul></div>
         <div><strong>À savoir</strong><ul>{offer.partner_excluded.map((x) => <li key={x}>{x}</li>)}</ul></div>
       </div>
+      {available && offer.paiement_a_garantir && (
+        <p className="alert" role="note">Le client garantit son paiement quand un transporteur est disponible : signalez-vous, la mission est confirmée au premier transporteur disponible dès qu’il l’a fait. Rien n’est bloqué dans votre planning avant cette confirmation.</p>
+      )}
       {available && (
         <p className="muted">
           Proposition envoyée à tous les transporteurs compatibles : elle disparaît dès qu’elle est attribuée.
           À accepter avant le {formatDateTime(offer.expires_at)}.
         </p>
       )}
-      {result && <div className={`alert ${result === "confirmed" ? "success" : ["pending_capture", "needs_action"].includes(result) ? "" : "error"}`} role="status">{RESULT_TEXT[result] || RESULT_TEXT.unavailable}</div>}
+      {result && <div className={`alert ${result === "confirmed" ? "success" : ["pending_capture", "needs_action", "disponible"].includes(result) ? "" : "error"}`} role="status">{RESULT_TEXT[result] || RESULT_TEXT.unavailable}</div>}
       {result === "payment_account_required" && onOpenBank && (
         <div className="actions-row"><button className="btn primary small" type="button" onClick={onOpenBank}>Activer le paiement direct</button></div>
       )}
@@ -377,7 +382,7 @@ export function OfferDetail({ offerId, onClose, onConfirmed, onOpenBank }) {
       )}
       {error && <div className="alert error">{error}</div>}
       <div className="actions-row">
-        {available && !result && <button className="btn primary" type="button" disabled={busy} onClick={accept}>{busy ? "Envoi…" : "Accepter"}</button>}
+        {available && !result && <button className="btn primary" type="button" disabled={busy} onClick={accept}>{busy ? "Envoi…" : offer.paiement_a_garantir ? "Je suis disponible" : "Accepter"}</button>}
         {available && !result && !prixOuvert && offer.prix_propose_statut !== "en_attente" && offer.prix_propose_statut !== "acceptee" && (
           <button className="btn ghost" type="button" disabled={busy} onClick={() => { setPrixOuvert(true); setError(""); }}>Proposer mon prix</button>
         )}
@@ -410,7 +415,7 @@ export function OffersPanel({ focusOfferId, onOpenMission, onOpenBank, paiementD
   useEffect(() => { if (focusOfferId) queueMicrotask(() => setOpen(focusOfferId)); }, [focusOfferId]);
 
   // 099 : les missions Express sont mises en avant (en tête de liste).
-  const available = (offers || []).filter((o) => o.state === "available" || o.state === "pending_capture")
+  const available = (offers || []).filter((o) => o.state === "available" || o.state === "pending_capture" || o.state === "disponible")
     .sort((a, b) => (b.offre === "express") - (a.offre === "express"));
   const past = (offers || []).filter((o) => !available.includes(o));
   return (
