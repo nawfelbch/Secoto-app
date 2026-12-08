@@ -17,7 +17,7 @@ export function questionsReservation({ mode = "plateau", circuit = null, relatio
   faq.push({
     q: "Quand suis-je débité ?",
     r: arrivee
-      ? "À la livraison seulement. À la réservation, votre carte est enregistrée en garantie auprès de Stripe : 0 € prélevé, aussi quand un transporteur accepte. Une fois le véhicule livré, vous réglez avec le mode choisi : carte (prélevée automatiquement), Klarna, virement ou espèces. Sans transporteur, la demande est annulée et rien n’est prélevé."
+      ? "À la livraison seulement. À la réservation, votre carte est enregistrée en garantie auprès de Stripe : 0 € prélevé, aussi quand un transporteur accepte. Quand le transporteur est validé, le montant est réservé sur votre carte (ou validé avec Klarna), sans être débité : il n’est prélevé qu’une fois votre véhicule livré. Une fois le véhicule livré, vous réglez avec le mode choisi : carte (prélevée automatiquement), Klarna, virement ou espèces. Sans transporteur, la demande est annulée et rien n’est prélevé."
       : direct
       ? `Uniquement quand un transporteur accepte votre transport. À la réservation, votre carte est seulement validée : rien n’est prélevé. Si personne n’accepte sous ${OFFER_WINDOW_HOURS} h (ou avant la date d’enlèvement), votre demande est annulée sans aucun débit.`
       : `À la réservation, et le paiement reste en réserve. Si aucun transporteur n’accepte, vous êtes remboursé intégralement sous ${NO_PARTNER_REFUND_HOURS} h.`,

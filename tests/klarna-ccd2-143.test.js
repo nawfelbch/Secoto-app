@@ -43,7 +43,7 @@ test("143 : pages de paiement Stripe sans Klarna pour un compte pro", async () =
   assert.deepEqual(sansKlarnaPourPro({ client_type: "particulier" }), {});
   assert.deepEqual(sansKlarnaPourPro(null), {});
   const src = lire("netlify/functions/create-payment-intent.js");
-  assert.equal((src.match(/\.\.\.sansKlarnaPourPro\(account, payment\.amount_cents\)/g) || []).length, 6);
+  assert.equal((src.match(/\.\.\.sansKlarnaPourPro\(account, payment\.amount_cents\)/g) || []).length, 8);  // 172 : + 2 pages « Garantir mon paiement »
   assert.match(src, /select\("id,email,full_name,stripe_customer_id,client_type"\)/);
 });
 

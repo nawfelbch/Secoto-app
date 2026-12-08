@@ -120,7 +120,7 @@ const handler = async (event) => {
 
   const { data: payment, error: paymentError } = await admin
     .from("payments")
-    .select("id,mission_id,order_id,account_id,purpose,amount_cents,currency,status,provider_intent_id,waiver_required,waiver_accepted,capture_method,payment_circuit,setup_intent_id,direct_action_required_at,debit_a_confirmation,debit_a_livraison,reglement_tentatives,reglement_debit_tente_at")
+    .select("id,mission_id,order_id,account_id,purpose,amount_cents,currency,status,provider_intent_id,waiver_required,waiver_accepted,capture_method,payment_circuit,setup_intent_id,direct_action_required_at,debit_a_confirmation,debit_a_livraison,reglement_tentatives,reglement_debit_tente_at,empreinte_statut,empreinte_tentatives")
     .eq("id", paymentId)
     .single();
   if (paymentError || !payment) return response(404, { error: "payment_not_found" });
@@ -398,6 +398,72 @@ export async function directFlow({ admin, stripe, payment, platform, customerId,
   // fin du parcours renvoie dans l'application (passerelle /retour-app.html).
   const retourOkAppli = urlRetour(SECOTO_APP_URL, `ecran=${returnScreen}&${returnQuery}&paiement=ok`, platform);
   const retourAnnuleAppli = urlRetour(SECOTO_APP_URL, `ecran=${returnScreen}&${returnQuery}&paiement=annule`, platform);
+
+  // 172 : transporteur validé, le client garantit son paiement lui-même
+  // (Klarna, ou carte refusée) : le montant est RÉSERVÉ, rien n'est débité
+  // avant la livraison (capture manuelle).
+  if (carteSeule && ["partner_confirmed", "picked_up"].includes(order.status)
+      && payment.empreinte_statut === "attente_client"
+      && ["requires_capture", "capture_failed"].includes(payment.status)) {
+    const memoriser = (champs) => admin.from("payments").update({ ...champs, updated_at: new Date(now).toISOString() }).eq("id", payment.id);
+    const description = `Transport de véhicule — commande ${order.public_ref} (montant réservé, débité à la livraison)`;
+    const empreinte = { ...metadata, secoto_circuit: "empreinte" };
+    const heure = Math.floor(now / 3600000);
+    if (feuilleKlarna) {
+      const intent = await createWithManagedPaymentsFallback((managed) => stripe.paymentIntents.create(
+        {
+          ...managed,
+          ...sansKlarnaPourPro(account, payment.amount_cents),  // 143 + 157
+          amount: payment.amount_cents,
+          currency: payment.currency || "eur",
+          customer: customerId,
+          description,
+          capture_method: "manual",
+          automatic_payment_methods: { enabled: true },
+          metadata: empreinte,
+        },
+        { idempotencyKey: idempotencyKey("secoto-empreinte-sheet", payment.id, { amount: payment.amount_cents, customerId, managed, heure, tentative: payment.empreinte_tentatives || 0 }) },
+      ));
+      const ephemeralKey = await stripe.ephemeralKeys
+        .create({ customer: customerId }, { apiVersion: STRIPE_MOBILE_API_VERSION })
+        .then((key) => key.secret)
+        .catch(() => null);
+      await memoriser({ empreinte_client_intent_id: intent.id });
+      return response(200, {
+        mode: "payment_sheet",
+        clientSecret: intent.client_secret,
+        publishableKey: STRIPE_PUBLISHABLE_KEY || null,
+        customerId,
+        ephemeralKey,
+        amountCents: payment.amount_cents,
+        currency: payment.currency || "eur",
+        captureMethod: "manual",
+        circuit: "empreinte",
+        billing: billingPrefill(account),
+      });
+    }
+    const expiresAt = Math.floor((heure * 3600000 + 24 * 3600000 - 60000) / 1000);
+    const session = await createWithManagedPaymentsFallback((managed) => stripe.checkout.sessions.create(
+      {
+        ...managed,
+        ...sansKlarnaPourPro(account, payment.amount_cents),  // 143 + 157
+        mode: "payment",
+        customer: customerId,
+        line_items: [{
+          price_data: { currency: payment.currency || "eur", unit_amount: payment.amount_cents, product_data: { name: description } },
+          quantity: 1,
+        }],
+        payment_intent_data: { description, capture_method: "manual", metadata: empreinte },
+        expires_at: expiresAt,
+        metadata: empreinte,
+        success_url: platform === "web" ? retourOk : retourOkAppli,
+        cancel_url: platform === "web" ? retourAnnule : retourAnnuleAppli,
+      },
+      { idempotencyKey: idempotencyKey("secoto-empreinte-checkout", payment.id, { amount: payment.amount_cents, expiresAt, managed, platform, tentative: payment.empreinte_tentatives || 0 }) },
+    ));
+    await memoriser({ empreinte_client_session_id: session.id });
+    return response(200, { mode: "checkout", checkoutUrl: session.url, amountCents: payment.amount_cents, currency: payment.currency || "eur", circuit: "empreinte" });
+  }
 
   // 100 : véhicule livré, règlement à faire par le client lui-même (Klarna,
   // carte refusée, espèces non reçues, ou simplement payer sans attendre).

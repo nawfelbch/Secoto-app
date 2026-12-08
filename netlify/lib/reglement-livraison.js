@@ -74,15 +74,59 @@ export async function fermerPaiementClient(stripe, ligne) {
   return {};
 }
 
+/**
+ * 172 : encaisse la réservation (empreinte) prise à la validation du
+ * transporteur. Renvoie l'issue, ou null si la réservation n'est plus
+ * encaissable (expirée, annulée) : le prélèvement classique prend le relais.
+ */
+export async function encaisserEmpreinte({ admin, stripe, ligne }) {
+  const intentId = ligne.empreinte_intent_id;
+  let intent;
+  try {
+    intent = await stripe.paymentIntents.retrieve(intentId);
+  } catch (err) {
+    if (err?.code !== "resource_missing") return "pending";
+  }
+  if (intent?.status === "succeeded") return resultat(admin, ligne.payment_id, "reussi", intent.id, null);
+  if (intent?.status === "requires_capture") {
+    try {
+      const capte = await stripe.paymentIntents.capture(intentId, {}, { idempotencyKey: `secoto-empreinte-capture-${intentId}` });
+      if (capte.status === "succeeded") return resultat(admin, ligne.payment_id, "reussi", capte.id, null);
+      if (capte.status === "processing") return "pending";
+    } catch {
+      // Délai d'encaissement dépassé ou refus : on relit l'état ci-dessous.
+      try {
+        const apres = await stripe.paymentIntents.retrieve(intentId);
+        if (apres.status === "succeeded") return resultat(admin, ligne.payment_id, "reussi", apres.id, null);
+        if (apres.status === "requires_capture") return "pending";
+      } catch {
+        return "pending";
+      }
+    }
+  } else if (intent?.status === "processing") {
+    return "pending";
+  }
+  // Réservation expirée ou annulée : on le note, puis prélèvement sur la carte enregistrée.
+  await admin.rpc("secoto_empreinte_resultat", {
+    p_payment_id: ligne.payment_id, p_resultat: "expiree", p_intent_id: intentId, p_expire_at: null, p_error: null,
+  });
+  return null;
+}
+
 /** Prélève une ligne réservée par secoto_reglements_a_debiter. */
 export async function debiterLivraison({ admin, stripe, ligne }) {
-  if (!ligne.customer_id || !ligne.payment_method_id) {
-    return resultat(admin, ligne.payment_id, "refuse", null, "carte_absente");
-  }
   // 104 : un seul encaissement — le paiement lancé par le client passe d'abord.
   const client = await fermerPaiementClient(stripe, ligne);
   if (client.paye) return resultat(admin, ligne.payment_id, "reussi", client.paye, null);
   if (client.attente) return "pending";
+  // 172 : montant réservé quand le transporteur a été validé -> on l'encaisse.
+  if (ligne.empreinte_intent_id) {
+    const capture = await encaisserEmpreinte({ admin, stripe, ligne });
+    if (capture) return capture;
+  }
+  if (!ligne.customer_id || !ligne.payment_method_id) {
+    return resultat(admin, ligne.payment_id, "refuse", null, "carte_absente");
+  }
   // Déjà prélevé (webhook perdu, coupure après le débit) : on le constate, on ne redébite pas.
   if (ligne.provider_intent_id) {
     try {

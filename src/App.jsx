@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import GarantieMission from "./ondemand/GarantieMission";
 import { supabase } from "./supabaseClient";
 import { humanizeError } from "./lib/humanError";
 import {
@@ -3963,6 +3964,8 @@ export default function App() {
           </span>
           <span className={`field-step${step >= 3 ? " done" : ""}`}>3 · Terminée</span>
         </div>
+        {/* 172 : paiement du client garanti avant l'enlèvement. */}
+        {step === 1 && <GarantieMission missionId={mission.id} />}
 
         {step === 1 && (
           <>

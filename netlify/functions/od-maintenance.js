@@ -15,6 +15,7 @@ import { connectStatusFromAccount } from "./connect-onboarding.js";
 import { isDirect, processBankPayouts, processDirectPayouts, refundDirect } from "../lib/paiement-direct.js";
 import { envoyerConversionsMeta } from "../lib/conversions.js";
 import { processReglements } from "../lib/reglement-livraison.js";
+import { processEmpreintes } from "../lib/empreinte.js";
 import { rattraperCartes } from "../lib/rattrapage-cartes.js";
 import { envoyerSmsEnAttente } from "../lib/sms-brevo.js";
 
@@ -144,6 +145,12 @@ export async function runMaintenance({ admin, stripe }) {
   }
   // 100 : règlement à l'arrivée — prélèvements arrivés à échéance et retenues
   // de marge AVANT les versements, pour que la retenue porte sur ce passage.
+  // 172 : empreintes bancaires (réserver, renouveler, lever) avant les prélèvements.
+  try {
+    report.empreintes = await processEmpreintes({ admin, stripe });
+  } catch (erreur) {
+    report.empreintes = { error: String(erreur?.message || erreur).slice(0, 200) };
+  }
   report.reglements = await processReglements({ admin, stripe });
   report.payouts = await processPayouts({ admin, stripe });
   // 076 : virements bancaires déclenchés par SECOTO depuis le solde du

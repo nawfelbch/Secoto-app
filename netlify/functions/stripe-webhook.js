@@ -17,6 +17,7 @@ import {
   subscriptionEventData,
 } from "../lib/secoto-server.js";
 import { envoyerConversionsMeta } from "../lib/conversions.js";
+import { empreinteResultat, expirationEmpreinte, leverSiDemande } from "../lib/empreinte.js";
 
 const {
   STRIPE_SECRET_KEY,
@@ -137,6 +138,47 @@ export async function handleSetupCheckout(admin, stripe, stripeEvent) {
   return handleDirectSetup(admin, { ...stripeEvent, data: { object: si } });
 }
 
+// 172 — Empreinte bancaire (montant réservé, capture manuelle). Aiguillée à
+// part : le circuit historique annulerait le paiement sur « canceled ».
+export async function handleEmpreinte(admin, stripe, stripeEvent) {
+  const type = stripeEvent.type;
+  if (!type.startsWith("payment_intent.")) return null;
+  const intent = stripeEvent.data?.object || {};
+  if (intent.metadata?.secoto_circuit !== "empreinte") return null;
+  const paymentId = intent.metadata?.secoto_payment_id;
+  if (!paymentId) return response(200, { ignored: type });
+
+  if (type === "payment_intent.amount_capturable_updated" && intent.status === "requires_capture") {
+    let expireAt = null;
+    try {
+      expireAt = expirationEmpreinte(await stripe.paymentIntents.retrieve(intent.id, { expand: ["latest_charge"] }));
+    } catch {
+      // Date limite inconnue : la réservation n'est simplement pas renouvelée.
+    }
+    const retour = await empreinteResultat(admin, paymentId, "ok", intent.id, expireAt, null);
+    if (retour?.result === "erreur") return response(500, { error: "settle_failed" });
+    await leverSiDemande({ admin, stripe, paymentId, retour });
+    return response(200, { ok: true, result: retour });
+  }
+  if (type === "payment_intent.succeeded") {
+    // Réservation encaissée à la livraison : même issue qu'un prélèvement réussi.
+    const { data, error } = await admin.rpc("secoto_reglement_debit_resultat", {
+      p_payment_id: paymentId, p_resultat: "reussi", p_intent_id: intent.id, p_error: null,
+    });
+    if (error) return response(500, { error: "settle_failed" });
+    await envoyerConversionsMeta(admin);
+    return response(200, { ok: true, result: data });
+  }
+  if (type === "payment_intent.canceled") {
+    const issue = intent.cancellation_reason === "automatic" ? "expiree" : "levee";
+    const retour = await empreinteResultat(admin, paymentId, issue, intent.id, null, null);
+    if (retour?.result === "erreur") return response(500, { error: "settle_failed" });
+    return response(200, { ok: true, result: retour });
+  }
+  // Échec d'une tentative du client : il voit l'erreur à l'écran et peut réessayer.
+  return response(200, { ignored: type });
+}
+
 // 100 — Marge SECOTO d'une course payée en espèces, réglée par le transporteur.
 export async function handleCommission(admin, stripeEvent) {
   if (stripeEvent.type !== "payment_intent.succeeded") return null;
@@ -181,6 +223,10 @@ const handler = async (event) => {
   if (stripeEvent.type === "checkout.session.completed" && stripeEvent.data?.object?.mode === "setup") {
     return handleSetupCheckout(admin, stripe, stripeEvent);
   }
+
+  // 172 : montant réservé (empreinte bancaire).
+  const empreinte = await handleEmpreinte(admin, stripe, stripeEvent);
+  if (empreinte) return empreinte;
 
   // 100 : marge SECOTO réglée par le transporteur (course payée en espèces).
   const commission = await handleCommission(admin, stripeEvent);
