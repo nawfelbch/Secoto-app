@@ -272,3 +272,19 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 .od-anomalies { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
 .od-anomalies li { border-left: 4px solid var(--border, #8884); padding: 8px 10px; border-radius: 6px; background: rgba(127,127,127,.08); }
 .od-anomalies li.is-warn { border-left-color: #f0a020; }
+
+/* 173 : frise « 0 € aujourd'hui → montant réservé → débité à la livraison » et rappel. */
+.od-frise { margin: 12px 0; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--success); background: var(--success-soft); }
+.od-frise-titre { margin: 0 0 10px; font-weight: 700; color: var(--success); }
+.od-frise ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.od-frise li { display: flex; gap: 10px; align-items: flex-start; }
+.od-frise li > span:last-child { display: grid; gap: 2px; }
+.od-frise small { color: var(--text-muted, inherit); opacity: .85; }
+.od-frise em { font-style: normal; font-size: .9rem; }
+.od-frise-num { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--success); color: #fff; font-weight: 700; font-size: .85rem; }
+.od-frise.compact ol { grid-template-columns: repeat(3, 1fr); }
+.od-frise.compact li { flex-direction: column; gap: 4px; }
+.od-rappel { display: grid; gap: 6px; margin: 12px 0; justify-items: start; }
+.od-rappel-form { padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border, #ddd); }
+.od-rappel-form label { display: grid; gap: 4px; width: 100%; }
+.od-rappel-moments { display: flex; flex-wrap: wrap; gap: 6px; }

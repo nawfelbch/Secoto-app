@@ -17,7 +17,7 @@ export function ZeroPreleve({ montantCents }) {
   return (
     <div className="od-zero" role="note">
       <strong className="od-zero-montant">0 € prélevé aujourd’hui</strong>
-      <span>Vous réglez {formatCents(montantCents)} à l’arrivée du véhicule. Votre carte est seulement enregistrée, en garantie.</span>
+      <span>Vous réglez {formatCents(montantCents)} une fois votre véhicule livré. Votre carte est seulement enregistrée : rien n’est prélevé tant que votre véhicule n’est pas livré.</span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { humanizeError } from "../lib/humanError";
 import { useEffect, useMemo, useRef, useState } from "react";
 import DecompositionPrix from "./DecompositionPrix";
 import ReassuranceReservation from "./ReassuranceReservation";
+import { EtreRappele, FriseConfiance } from "./Confiance";
 import OffresCartes, { OffreDecomposition } from "./OffresCartes";
 import { ChoixReglement, ZeroPreleve } from "./ReglementArrivee";
 import { dateMinStandard, expressObligatoire, memoriserOffre, offreAutorisee, offreParDefaut } from "../lib/offres";
@@ -556,6 +557,9 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
               )}
               {anonyme && <ReserverExpress arrivee={arrivee} onConnexion={() => onNeedAccount?.(quote, "login")} libelle={arrivee ? "Réserver – 0 € aujourd’hui" : offres ? "Réserver – vous ne payez qu’à la confirmation" : "Réserver"} />}
               {anonyme && offreChoisie && <OffreDecomposition offre={offreChoisie} />}
+              {/* 173 : quand payer, en 3 temps, puis « Être rappelé ». */}
+              {arrivee && <FriseConfiance mode={quote.mode} />}
+              <EtreRappele quoteId={quote.id} telephone={contactEnvoye?.phone || ""} />
               <p className="muted">
                 {(quote.vehicles?.length || 1) > 1 ? `${quote.vehicles.length} véhicules sur le même trajet. ` : ""}
                 {arrivee
@@ -611,6 +615,7 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
         <div>
           <p><strong>Commande {order.public_ref}</strong></p>
           {arrivee && !guaranteed && <ZeroPreleve montantCents={order.client_price_cents ?? order.collect_cents} />}
+          {arrivee && !guaranteed && <FriseConfiance mode={order.mode} compact />}
           <p>{paymentExplanation(order)}</p>
           {arrivee && !guaranteed && <ChoixReglement order={order} onChange={setOrder} disabled={busy} />}
           {order.funding === "card" && payment && !guaranteed && (

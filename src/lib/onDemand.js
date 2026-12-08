@@ -213,6 +213,17 @@ export function rememberAnonQuote(token) {
   try { sessionStorage.setItem(CLE_DEVIS_ANONYME, token); } catch { /* idem */ }
 }
 
+// 173 : lecture sans effacer (demande de rappel depuis l'écran de prix).
+export function lireAnonQuote() {
+  try { const t = localStorage.getItem(CLE_DEVIS_ANONYME); if (t) return t; } catch { /* indisponible */ }
+  try { return sessionStorage.getItem(CLE_DEVIS_ANONYME) || null; } catch { return null; }
+}
+
+// 173 : « Être rappelé » — avec le jeton du devis sans compte, ou le compte connecté.
+export const demanderRappel = (quoteId, token, telephone, moment) =>
+  rpc("secoto_demande_rappel", { p_quote_id: quoteId, p_token: token || null, p_telephone: telephone || null, p_moment: moment || "maintenant" },
+    "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
+
 export function takeAnonQuote() {
   let token = null;
   try { token = localStorage.getItem(CLE_DEVIS_ANONYME); } catch { /* indisponible */ }

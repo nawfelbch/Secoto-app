@@ -46,6 +46,17 @@ export function questionsReservation({ mode = "plateau", circuit = null, relatio
     q: "Combien de temps pour trouver un transporteur ?",
     r: "Votre demande est envoyée en même temps à tous les transporteurs compatibles de votre secteur. Vous êtes prévenu immédiatement dès que l’un d’eux accepte, par notification et par e-mail.",
   });
+  // 173 : les vraies craintes d'un particulier, avant de réserver.
+  if (arrivee) {
+    faq.push({
+      q: "Et si personne n’accepte mon transport ?",
+      r: "Votre demande est annulée automatiquement et rien n’est prélevé : votre carte n’a été qu’enregistrée.",
+    });
+  }
+  faq.push({
+    q: "Puis-je parler à quelqu’un avant de réserver ?",
+    r: "Oui. Touchez « Être rappelé » sous le prix : l’Équipe SECOTO vous rappelle au moment choisi. Vous pouvez aussi nous appeler au 07 83 27 82 31.",
+  });
   faq.push({ q: "Puis-je annuler ?", r: cancellationPolicy(arrivee ? { debit_a_livraison: true } : { payment_circuit: circuit }) });
   faq.push({
     q: "Que comprend le prix ?",

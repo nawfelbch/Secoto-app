@@ -109,6 +109,11 @@ export async function runMaintenance({ admin, stripe }) {
   const devis = await admin.rpc("secoto_devis_relances", { p_limit: 50 });
   report.relances_devis = devis.error ? { error: devis.error.message } : devis.data;
 
+  // 173 : relances SMS à J+1 et J+3 des devis non réservés (jamais la nuit,
+  // une fois chacune) ; envoyées plus bas par envoyerSmsEnAttente.
+  const devisSms = await admin.rpc("secoto_devis_relances_sms", { p_limit: 30 });
+  report.relances_devis_sms = devisSms.error ? { error: devisSms.error.message } : devisSms.data;
+
   // 126 : missions sans transporteur à 48 h puis 24 h du départ -> relance
   // e-mail des transporteurs compatibles (la base choisit qui, quand, une fois).
   const relancesTransporteurs = await admin.rpc("secoto_relances_transporteurs", { p_limit: 200 });
