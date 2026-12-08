@@ -35,7 +35,7 @@ export default function ReassuranceReservation({ mode = "plateau", circuit = nul
     { icone: BOUCLIER, titre: plateau ? "Transporteurs validés" : "Convoyeurs validés", texte: "Compte examiné et validé à la main par SECOTO avant toute mission" },
     { icone: CADENAS, titre: "Paiement sécurisé", texte: "Par Stripe, votre carte n’est jamais vue par SECOTO" },
     arrivee
-      ? { icone: CARTE, titre: "0 € avant l’arrivée", texte: "Vous réglez à la livraison : carte, Klarna, virement ou espèces" }
+      ? { icone: CARTE, titre: "Rien à payer avant la livraison", texte: "Montant réservé, débité seulement une fois votre véhicule livré" }
       : direct
       ? { icone: CARTE, titre: "Aucun débit avant acceptation", texte: "Rien n’est prélevé tant qu’aucun transporteur n’accepte" }
       : { icone: CARTE, titre: "Remboursé si personne n’accepte", texte: `Intégralement, sous ${NO_PARTNER_REFUND_HOURS} h` },
@@ -44,15 +44,17 @@ export default function ReassuranceReservation({ mode = "plateau", circuit = nul
   const etapes = plateau
     ? [
       arrivee ? "Vous réservez : votre carte est enregistrée, 0 € prélevé." : direct ? "Vous réservez : votre carte est validée, rien n’est débité." : "Vous réservez et réglez en ligne, en toute sécurité.",
-      direct && !arrivee ? "Un transporteur professionnel accepte : vous êtes débité à ce moment-là, en son nom." : "Un transporteur professionnel accepte votre transport.",
+      direct && !arrivee ? "Un transporteur professionnel accepte : vous êtes débité à ce moment-là, en son nom."
+        : arrivee ? "Un transporteur validé par SECOTO confirme : le montant est réservé sur votre carte, sans être débité."
+        : "Un transporteur professionnel accepte votre transport.",
       relation ? "Vous recevez ses coordonnées et échangez directement avec lui." : "Vous suivez chaque étape dans l’application.",
-      arrivee ? "Enlèvement et livraison avec état des lieux photo ; vous réglez à l’arrivée." : "Enlèvement et livraison, avec état des lieux photo au départ et à l’arrivée.",
+      arrivee ? "Enlèvement et livraison avec état des lieux photo ; débité seulement une fois votre véhicule livré." : "Enlèvement et livraison, avec état des lieux photo au départ et à l’arrivée.",
     ]
     : [
       arrivee ? "Vous réservez : votre carte est enregistrée, 0 € prélevé." : "Vous réservez et réglez en ligne, en toute sécurité.",
-      "Un convoyeur vérifié est désigné pour votre véhicule.",
+      arrivee ? "Un convoyeur validé par SECOTO confirme : le montant est réservé sur votre carte, sans être débité." : "Un convoyeur validé par SECOTO est désigné pour votre véhicule.",
       "Il conduit votre véhicule jusqu’à destination.",
-      arrivee ? "État des lieux photo au départ et à l’arrivée ; vous réglez à l’arrivée." : "État des lieux photo au départ et à l’arrivée.",
+      arrivee ? "État des lieux photo au départ et à l’arrivée ; débité seulement une fois votre véhicule livré." : "État des lieux photo au départ et à l’arrivée.",
     ];
 
   return (
