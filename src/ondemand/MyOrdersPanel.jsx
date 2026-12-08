@@ -12,7 +12,8 @@ import {
   OFFRE_LIBELLE, isDiffereOrder, isReglementArrivee, MODE_REGLEMENT_LIBELLE, reproposerCommande,
 } from "../lib/onDemand";
 import { memoriserOffre } from "../lib/offres";
-import { ChoixReglement, ReglementLivraison } from "./ReglementArrivee";
+import { ChoixReglement, GarantiePaiement, ReglementLivraison } from "./ReglementArrivee";
+import { mesEmpreintes } from "../lib/empreinte";
 import ContactsSurPlace from "./ContactsSurPlace";
 import ChatMission from "./ChatMission";
 import { chatVisibleCommande } from "../lib/chatUtil";
@@ -33,11 +34,13 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
   const [busyId, setBusyId] = useState(null);
   const [tracking, setTracking] = useState(null);
   const [bookingQuote, setBookingQuote] = useState(null);
+  const [empreintes, setEmpreintes] = useState({});
 
   const load = useCallback(async () => {
     try {
-      const [o, q] = await Promise.all([myOrders(), myQuotes()]);
+      const [o, q, e] = await Promise.all([myOrders(), myQuotes(), mesEmpreintes()]);
       setOrders(o);
+      setEmpreintes(e || {});
       setQuotes(q.filter((x) => ["manual_review", "manual_priced", "priced"].includes(x.status)));
       setError("");
     } catch (e) {
@@ -134,6 +137,13 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
               )}
               {isReglementArrivee(order) && ["searching_partner", "awaiting_payment"].includes(order.status) && (
                 <ChoixReglement order={order} onChange={(o) => setOrders((list) => (list || []).map((x) => (x.id === o.id ? o : x)))} />
+              )}
+              {/* 172 : transporteur validé — montant réservé sur la carte, débité à la livraison. */}
+              {isReglementArrivee(order) && ["partner_confirmed", "picked_up"].includes(order.status) && empreintes[order.id] && (
+                <GarantiePaiement empreinte={empreintes[order.id]} busy={busyId === order.id} onGarantir={async () => {
+                  setBusyId(order.id);
+                  try { await payNow(order.payment_id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
+                }} />
               )}
               {isReglementArrivee(order) && order.status === "delivered" && (
                 <ReglementLivraison order={order} busy={busyId === order.id} onPayer={async () => {

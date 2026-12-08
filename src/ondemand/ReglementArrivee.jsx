@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { humanizeError } from "../lib/humanError";
+import { empreinteTexte } from "../lib/empreinte";
 import {
   choisirReglement, formatCents, isReglementArrivee, klarnaPossible, modesReglementPossibles, PLAFOND_ESPECES_EUR, reglementLivraisonTexte,
 } from "../lib/onDemand";
@@ -87,6 +88,25 @@ export function ReglementLivraison({ order, busy = false, onPayer }) {
             {order.mode_reglement === "klarna" ? "Payez avec Klarna" : "Payer maintenant"}
           </button>
           {virement && <small className="muted">Ou réglez par carte{klarnaPossible(order) ? " ou Klarna" : ""}, sans attendre le virement.</small>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 172 : transporteur validé — montant réservé (empreinte bancaire), débité à la livraison.
+export function GarantiePaiement({ empreinte, busy = false, onGarantir }) {
+  const info = empreinteTexte(empreinte);
+  if (!info) return null;
+  const classe = info.ton === "ok" ? " success" : info.ton === "warn" ? " warning" : "";
+  return (
+    <div className={`alert${classe} od-garantie-paiement`} role="status">
+      <p>{info.texte}</p>
+      {empreinte.a_garantir && (
+        <div className="actions-row">
+          <button className="btn primary small" type="button" disabled={busy} onClick={onGarantir}>
+            {empreinte.mode_reglement === "klarna" ? "Valider avec Klarna" : "Garantir mon paiement"}
+          </button>
         </div>
       )}
     </div>

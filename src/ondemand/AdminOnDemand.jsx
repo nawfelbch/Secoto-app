@@ -1,4 +1,5 @@
 import TransporteursAAppeler from "./TransporteursAAppeler";
+import { dispenserEmpreinte } from "../lib/empreinte";
 import { humanizeError } from "../lib/humanError";
 import AdminOffres from "./AdminOffres";
 import AdminPrixProposes from "./AdminPrixProposes";
@@ -186,6 +187,13 @@ function AdminOrders({ orders, busy, run, transporters, relation = false }) {
                 if (!window.confirm("Annuler la course et rembourser intégralement le client ?")) return;
                 run(() => admin.cancelOrder(o.id, motif, true), "Course annulée, client remboursé intégralement.");
               }}>Annuler et rembourser intégralement</button>
+            {/* 172 : dispenser le client de l'empreinte bancaire (l'enlèvement est alors débloqué). */}
+            <button className="btn ghost small" type="button" disabled={busy}
+              onClick={() => {
+                const motif = window.prompt("Dispenser le client de l’empreinte bancaire : motif ?") || "";
+                if (motif.trim().length < 3) return;
+                run(() => dispenserEmpreinte(o.id, motif.trim()), "Empreinte dispensée : le transporteur peut charger le véhicule.");
+              }}>Dispenser d’empreinte</button>
             <button className="btn ghost small" type="button" onClick={() => setOpenId(null)}>Fermer</button>
           </div>
         </div>
