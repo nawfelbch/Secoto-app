@@ -121,7 +121,7 @@ import { dirigeantAcces } from "./lib/dirigeant";
 import { attributionPourEnvoi } from "./lib/attribution";
 import { consentementPub, evenement, surChangement } from "./lib/consentement";
 import { clientHasCourse } from "./lib/sav";
-import { contactMemorise, telephoneLisible } from "./lib/contactDevis";
+import { contactMemorise, emailPropre, telephoneLisible } from "./lib/contactDevis";
 import { estErreurReseau, sessionEnregistree } from "./lib/sessionDurable";
 import { capterRepriseDepuisLien, oublierReprise, repriseDepuisDevis } from "./lib/repriseLien";
 import { commandesEnCours, ongletAtterrissageClient } from "./lib/atterrissageClient";
@@ -1210,6 +1210,14 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
   async function handleSignup(e) {
     e.preventDefault();
     setLoading(true); setError(""); setNotice("");
+
+    // Le navigateur accepte « nom@gmail » (sans .com) : le compte serait créé mais
+    // aucun e-mail (confirmation, mot de passe oublié) ne pourrait lui parvenir.
+    if (!emailPropre(email)) {
+      setError("Vérifiez votre adresse e-mail (exemple : prenom@gmail.com).");
+      setLoading(false);
+      return;
+    }
 
     if (effectiveRole === "client" && clientType === "pro" && !companyName.trim()) {
       setError("Merci d’indiquer le nom de votre société.");
