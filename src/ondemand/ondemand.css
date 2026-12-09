@@ -163,7 +163,8 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 .od-virement div { display: flex; gap: 8px; flex-wrap: wrap; }
 .od-virement dt { min-width: 84px; color: var(--muted); }
 .od-virement dd { margin: 0; overflow-wrap: anywhere; }
-.od-commission-montant { font-family: var(--font-display); font-size: 1.4rem; color: var(--danger); }
+/* 177 : ton calme, pas de rouge pour la part SECOTO. */
+.od-commission-montant { font-family: var(--font-display); font-size: 1.1rem; color: var(--text, inherit); }
 @media (max-width: 560px) { .od-reglement-grille { grid-template-columns: 1fr; } .od-zero-montant { font-size: 1.7rem; } }
 
 /* 105 : Klarna sous le prix */

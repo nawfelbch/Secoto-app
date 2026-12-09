@@ -28,5 +28,5 @@ test("176 : alphabet SMS standard et 2 SMS maximum", () => {
   const modele = sql.slice(sql.indexOf("v_debut := "), sql.indexOf("v_sms := v_debut"));
   assert.doesNotMatch(modele, /[→êâîôûç]/);
   assert.match(sql, /> 306 then\s+v_sms := replace\(v_sms, v_dispo, ''\);/);
-  assert.match(sql, /format\(secoto_private\.sms_devis_modele\(t\.id\),  -- 176/);
+  assert.match(sql, /format\(secoto_private\.sms_devis_modele\(t\.id\), {2}-- 176/);
 });

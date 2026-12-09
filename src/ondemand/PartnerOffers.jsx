@@ -49,7 +49,7 @@ export function ReglementsPanel() {
     try {
       const r = await declarerVirementDirect(item.order_id, recu);
       setMessage(r?.result === "recu"
-        ? `Merci. Marge SECOTO à régler : ${formatCents(r.commission_cents)}.`
+        ? `Merci. Part SECOTO à régler : ${formatCents(r.commission_cents)}.`
         : "C’est noté : SECOTO s’occupe du paiement du client. Votre versement suit dès l’encaissement.");
       await load();
     } catch (e) { setError(humanizeError(e)); } finally { setBusy(null); }
@@ -64,7 +64,7 @@ export function ReglementsPanel() {
     try {
       const r = await declarerEspeces(item.order_id, recu);
       setMessage(r?.result === "recu"
-        ? `Merci. Marge SECOTO à régler : ${formatCents(r.commission_cents)}.`
+        ? `Merci. Part SECOTO à régler : ${formatCents(r.commission_cents)}.`
         : "C’est noté : SECOTO s’occupe du paiement du client. Votre versement suit dès l’encaissement.");
       await load();
     } catch (e) { setError(humanizeError(e)); } finally { setBusy(null); }
@@ -79,8 +79,8 @@ export function ReglementsPanel() {
     <div className="panel panel-full od-reglements">
       <h2>Règlements</h2>
       {data.bloque && (
-        <div className="alert error" role="alert">
-          Une marge SECOTO est en retard : les nouvelles missions sont suspendues jusqu’au paiement. Elle sera aussi retenue sur votre prochain versement.
+        <div className="alert" role="status">
+          Petit rappel : une part SECOTO reste à régler. Dès qu’elle est réglée, vous recevez de nouveau les nouvelles missions.
         </div>
       )}
       {error && <div className="alert error">{error}</div>}
@@ -98,7 +98,7 @@ export function ReglementsPanel() {
       {data.virements_a_confirmer?.map((x) => (
         <article className="mission-card" key={`v-${x.order_id}`}>
           <div className="card-top"><span className="badge">{x.public_ref}</span><span className="od-pill is-warn">Virement à confirmer</span></div>
-          <p>Le client vous vire <strong>{formatCents(x.montant_cents)}</strong> sur votre compte, avec la référence <code>{x.public_ref}</code>. Dès réception, confirmez-le ; vous reverserez ensuite la marge SECOTO de {formatCents(x.marge_cents)}.</p>
+          <p>Le client vous vire <strong>{formatCents(x.montant_cents)}</strong> sur votre compte, avec la référence <code>{x.public_ref}</code>. Dès réception, confirmez-le ; vous réglerez ensuite la part SECOTO de {formatCents(x.marge_cents)}.</p>
           <div className="actions-row">
             <button className="btn primary small" type="button" disabled={busy === x.order_id} onClick={() => declarerVirement(x, true)}>J’ai reçu le virement</button>
             <button className="btn ghost small" type="button" disabled={busy === x.order_id} onClick={() => declarerVirement(x, false)}>Je n’ai rien reçu</button>
@@ -107,11 +107,11 @@ export function ReglementsPanel() {
       ))}
       {data.commissions?.map((c) => (
         <article className="mission-card od-commission-due" key={c.id}>
-          <div className="card-top"><span className="badge">{c.public_ref}</span><strong className="od-commission-montant">−{formatCents(c.reste_cents)}</strong></div>
-          <div className="alert error" role="alert">
-            <strong>{formatCents(c.reste_cents)} à régler à SECOTO{c.due_at ? ` avant le ${formatDateTime(c.due_at)}` : ""}.</strong>{" "}
-            {c.note || "Marge de la course que le client vous a réglée directement."}
-            {" "}Sans paiement ni preuve dans ce délai, la somme sera retenue sur votre prochain versement.
+          <div className="card-top"><span className="badge">{c.public_ref}</span><strong className="od-commission-montant">Part SECOTO · {formatCents(c.reste_cents)}</strong></div>
+          <div className="alert" role="status">
+            <strong>Part SECOTO à régler : {formatCents(c.reste_cents)}{c.due_at ? `, avant le ${formatDateTime(c.due_at)}` : ""}.</strong>{" "}
+            {c.note || "Part SECOTO de la course que le client vous a réglée directement."}
+            {" "}Sans règlement dans ce délai, elle sera simplement déduite de votre prochain versement.
           </div>
           <div className="actions-row">
             <button className="btn primary small" type="button" disabled={busy === c.id} onClick={() => payer(c)}>{busy === c.id ? "Ouverture…" : `Payer ${formatCents(c.reste_cents)}`}</button>

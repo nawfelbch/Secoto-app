@@ -41,7 +41,7 @@ export default function AdminSoldes() {
 
       <div className="od-kpis">
         <div className="od-kpi"><span>SECOTO doit aux transporteurs</span><strong>{formatCents(t.secoto_doit_cents)}</strong></div>
-        <div className="od-kpi"><span>Les transporteurs doivent à SECOTO</span><strong>{formatCents(t.transporteurs_doivent_cents)}</strong></div>
+        <div className="od-kpi"><span>Parts SECOTO à recevoir</span><strong>{formatCents(t.transporteurs_doivent_cents)}</strong></div>
         <div className="od-kpi"><span>Versé sur 30 jours</span><strong>{formatCents(t.verse_30j_cents)}</strong></div>
       </div>
 
@@ -77,7 +77,7 @@ export default function AdminSoldes() {
         </div>
       )}
 
-      <h3>Les transporteurs doivent</h3>
+      <h3>Parts SECOTO à recevoir</h3>
       {!data.dettes?.length ? <p className="muted">Aucune somme due.</p> : (
         <div className="cards">
           {data.dettes.map((d) => (

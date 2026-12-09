@@ -16,7 +16,7 @@ import { DEVIS_AFFICHES, devisTarifesValides, filtrerDevis } from "../lib/devisA
 const TABS = [
   { key: "orders", label: "Commandes" },
   { key: "devis_rapide", label: "Devis rapide" },
-  { key: "soldes", label: "Soldes & dettes" },
+  { key: "soldes", label: "Soldes & parts SECOTO" },
   { key: "audit", label: "Audit" },
   { key: "quotes", label: "Devis à établir" },
   { key: "grids", label: "Barèmes & réglages" },
