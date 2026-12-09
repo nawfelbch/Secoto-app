@@ -42,3 +42,32 @@ export const ARGUMENTS_PRO = [
   "Compte pro validé par SECOTO : réservation sans carte, virement après livraison",
   "Facture automatique à chaque commande",
 ];
+
+// 179 : SIREN facultatif à l'inscription pro. 9 chiffres, espaces tolérés puis
+// retirés ; aucune autre vérification bloquante. null si invalide ou vide.
+export function sirenPropre(valeur) {
+  const v = String(valeur ?? "").replace(/\s+/g, "");
+  return /^\d{9}$/.test(v) ? v : null;
+}
+
+// 179 : exemples de prix Navette Pro sur le portail pro, AVANT inscription.
+// Lus dans le bloc public navette_pro (146, secoto_bareme_v3_public) : prix
+// client seulement — ce bloc ne contient jamais la rémunération transporteur.
+// Rien n'est écrit en dur : si les réglages changent, l'exemple suit.
+export function exemplesNavettePro(np) {
+  if (!np || np.actif === false || !Array.isArray(np.axes)) return null;
+  const axes = np.axes
+    .map((a) => ({
+      nom: typeof a?.nom === "string" ? a.nom : "",
+      unVehiculeEur: Number(a?.voiture_1),
+      parVehiculeEur: Number(a?.voiture_par_vehicule_2_plus),
+    }))
+    .filter((a) => a.nom && a.unVehiculeEur > 0 && a.parVehiculeEur > 0);
+  if (!axes.length) return null;
+  const heures = Number(np.fenetre_h);
+  return {
+    libelle: typeof np.libelle === "string" && np.libelle ? np.libelle : "Navette Pro",
+    fenetreJours: heures > 0 ? Math.round(heures / 24) : null,
+    axes,
+  };
+}

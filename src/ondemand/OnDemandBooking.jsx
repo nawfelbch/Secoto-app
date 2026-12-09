@@ -12,9 +12,11 @@ import {
   OFFER_WINDOW_HOURS, TVA_MENTION, MODE_REGLEMENT_LIBELLE,
   bookQuote, bookQuoteOffre, cancellationPolicy, klarnaSousPrix, fenetreLibelle, transporteursLibelle, formatCents, formatDateTime, paymentExplanation, publicQuote,
   envoyerSansCarte, monStatutPro, rememberAnonQuote, requestQuote, reserverVirementPro, subscriptionOverview,
+  consentementDevis, enregistrerMonSiren, lireAnonQuote,
 } from "../lib/onDemand";
+import { sirenPropre } from "../lib/espacePublic";
 import { acceptPaymentWaiver, fetchPayment, payNow, watchPayment } from "../lib/payments";
-import { evenement } from "../lib/consentement";
+import { evenement, rappelerChoixAvantPrix, surChangement } from "../lib/consentement";
 import ContactAvantPrix from "./ContactAvantPrix";
 import ReserverExpress from "./ReserverExpress";
 import { etapeFormulaire } from "../lib/entonnoir";
@@ -112,6 +114,29 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
   const [overview, setOverview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // 179 : rappel du choix cookies sur l'écran juste avant le prix (web, une fois
+  // par visite, jamais bloquant), et choix fait après coup reporté sur le devis.
+  useEffect(() => { if (step === 3) rappelerChoixAvantPrix(); }, [step]);
+  const quoteIdRef = useRef(null);
+  useEffect(() => { quoteIdRef.current = quote?.id || null; }, [quote]);
+  useEffect(() => surChangement((accepte) => {
+    const id = quoteIdRef.current;
+    if (id) consentementDevis(id, anonyme ? lireAnonQuote() : null, accepte);
+  }), [anonyme]);
+  // 179 : pro pas encore validé -> SIREN demandé ici s'il manque.
+  const [sirenSaisi, setSirenSaisi] = useState("");
+  const [sirenMessage, setSirenMessage] = useState("");
+  async function envoyerSiren() {
+    const propre = sirenPropre(sirenSaisi);
+    if (!propre) { setSirenMessage("Le SIREN comporte 9 chiffres."); return; }
+    try {
+      await enregistrerMonSiren(propre);
+      setStatutPro((s) => ({ ...(s || {}), siren: true }));
+      setSirenMessage("SIREN enregistré. SECOTO valide votre compte : en attendant, vous pouvez réserver par carte.");
+    } catch (e) {
+      setSirenMessage(humanizeError(e));
+    }
+  }
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   // 090 : sans compte, on demande un téléphone (ou un e-mail) juste avant le
   // prix. Écran court, une seule case, déjà rempli si l'appareil le connaît.
@@ -663,6 +688,22 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
               <button className="btn primary" type="button" disabled={busy || !online} onClick={reserverParVirement}>
                 {busy ? "Envoi…" : "Réserver sans carte — virement après livraison"}
               </button>
+            </div>
+          )}
+          {arrivee && !guaranteed && statutPro?.pro && !statutPro?.valide && (
+            <div className="od-virement-pro" role="note">
+              <strong>Réserver sans carte, virement après livraison</strong>
+              <span>Réservé aux comptes pros validés par SECOTO. {statutPro?.siren
+                ? "Votre compte est en cours de validation. En attendant, vous pouvez réserver par carte."
+                : "Indiquez votre SIREN pour que SECOTO valide votre compte. En attendant, vous pouvez réserver par carte."}</span>
+              {!statutPro?.siren && (
+                <div className="actions-row">
+                  <input className="input" inputMode="numeric" maxLength={11} placeholder="SIREN (9 chiffres)" aria-label="SIREN"
+                    value={sirenSaisi} onChange={(e) => setSirenSaisi(e.target.value)} />
+                  <button className="btn ghost" type="button" disabled={busy || !online} onClick={envoyerSiren}>Envoyer mon SIREN</button>
+                </div>
+              )}
+              {sirenMessage && <span className="muted">{sirenMessage}</span>}
             </div>
           )}
           {sansCarte && order.status === "awaiting_payment" && (

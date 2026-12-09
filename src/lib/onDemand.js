@@ -9,7 +9,7 @@ import { getPlatform, getServerFunctionUrl } from "../platform/runtime";
 import { humanizeError } from "./humanError";
 import { randomIdempotencyKey } from "./fileSafety";
 import { attributionPourEnvoi } from "./attribution";
-import { consentementPub } from "./consentement";
+import { canalVisite, consentementPub } from "./consentement";
 
 export const VEHICLE_CLASSES = [
   { value: "voiture", label: "Voiture" },
@@ -196,12 +196,22 @@ export async function reglementArriveeActif() {
 
 // ---- Client ----------------------------------------------------------------
 // 088 : chaque devis emporte la provenance du visiteur et son choix de cookies.
-const mesureDevis = () => ({ attribution: attributionPourEnvoi(), consentement: consentementPub() });
+// 179 : + le canal (« app » ou « web ») pour distinguer, dans les chiffres, l'app
+// (jamais de bandeau) d'un visiteur web qui n'a pas répondu.
+const mesureDevis = () => ({ attribution: attributionPourEnvoi(), consentement: consentementPub(), canal: canalVisite() });
 export const requestQuote = (payload) => callFunction("quote-transport", { payload, ...mesureDevis() });
 // Devis sans compte : le prix s'affiche d'abord, le compte vient pour réserver.
 // 090 : le contact (téléphone ou e-mail) part avec la demande de prix.
 export const publicQuote = (payload, contact = null) => callPublicFunction("quote-public", { payload, ...mesureDevis(), ...(contact ? { contact } : {}) });
 export const claimAnonQuote = (token) => rpc("secoto_anon_quote_claim", { p_token: token });
+// 179 : choix cookies fait APRÈS la demande de prix -> reporté sur ce devis.
+// Jamais bloquant : une erreur est ignorée.
+export const consentementDevis = (quoteId, token, accepte) =>
+  supabase.rpc("secoto_devis_consentement", { p_quote_id: quoteId, p_token: token || null, p_consentement: Boolean(accepte) })
+    .then(() => true, () => false);
+// 179 : SIREN donné plus tard par un pro (nécessaire pour réserver sans carte).
+export const enregistrerMonSiren = (siren) => rpc("secoto_mon_siren", { p_siren: siren },
+  "SIREN non enregistré : vérifiez qu’il comporte 9 chiffres.");
 
 // Le jeton du devis anonyme survit à la création du compte : sans lui, le
 // client devrait tout resaisir, et on aurait déplacé la friction au lieu de

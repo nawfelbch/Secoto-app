@@ -170,7 +170,7 @@ import {
   countAvailability,
 } from "./lib/applicationOffer";
 import "./index.css";
-import { ARGUMENTS_PRO, espaceInitial, memoriserEspace } from "./lib/espacePublic";
+import { ARGUMENTS_PRO, espaceInitial, exemplesNavettePro, memoriserEspace, sirenPropre } from "./lib/espacePublic";
 
 /* ============================================================
    Petits composants UI
@@ -1152,6 +1152,8 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
   const [phone, setPhone] = useState(() => telephoneLisible(contactMemorise()?.phone || ""));
   const [missionCode, setMissionCode] = useState(claimInvite?.code || "");
   const [city, setCity] = useState("");
+  // 179 : SIREN facultatif à l'inscription pro (la ville n'est plus demandée au pro).
+  const [siren, setSiren] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1215,6 +1217,14 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
       return;
     }
 
+    // 179 : SIREN facultatif ; s'il est saisi, 9 chiffres (espaces retirés).
+    const proSignup = effectiveRole === "client" && clientType === "pro";
+    if (proSignup && siren.trim() && !sirenPropre(siren)) {
+      setError("Le SIREN comporte 9 chiffres (ou laissez le champ vide).");
+      setLoading(false);
+      return;
+    }
+
     if (conditions && !conditionsCochees) {
       setError("Cochez la case pour accepter les conditions.");
       setLoading(false);
@@ -1227,7 +1237,8 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
       full_name: fullName,
       company_name: companyName,
       phone,
-      city,
+      city: proSignup ? "" : city,
+      siren: proSignup ? sirenPropre(siren) : null,
       transporter_type: transporterType,
       client_type: clientType,
       receives_standard_plateau: receivesStandardPlateau,
@@ -1496,7 +1507,16 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
                 <Field label="Email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
                 <Field label="Mot de passe" name="password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" required />
                 <Field label="Téléphone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-                <Field label="Ville" name="city" value={city} onChange={(e) => setCity(e.target.value)} required />
+                {effectiveRole === "client" && clientType === "pro" ? (
+                  <label className="field">
+                    <span>SIREN</span>
+                    <input type="text" name="siren" value={siren} inputMode="numeric" maxLength={11} placeholder="9 chiffres"
+                      aria-label="SIREN" onChange={(e) => setSiren(e.target.value)} />
+                    <small className="muted">Facultatif — nécessaire pour réserver sans carte et régler par virement après livraison</small>
+                  </label>
+                ) : (
+                  <Field label="Ville" name="city" value={city} onChange={(e) => setCity(e.target.value)} required />
+                )}
                 {conditions && (
                   <div className="field-full">
                     <DocumentsLegaux
@@ -1565,6 +1585,18 @@ function PublicLanding({ onShowAuth, onNeedAccount, onComptePro }) {
     try { sessionStorage.setItem("secoto:od-prefill", JSON.stringify(prefill)); } catch { /* navigation privée */ }
   }, [prefill]);
 
+  // 179 : exemples de prix Navette Pro lus dans les réglages publics (146),
+  // prix client seulement, jamais écrits en dur.
+  const [navettePro, setNavettePro] = useState(null);
+  useEffect(() => {
+    if (!pro) return undefined;
+    let actif = true;
+    supabase.rpc("secoto_bareme_v3_public").then(({ data }) => {
+      if (actif) setNavettePro(exemplesNavettePro(data?.navette_pro));
+    }, () => null);
+    return () => { actif = false; };
+  }, [pro]);
+
   // 100 : règlement à l'arrivée — le visiteur doit le lire dès le premier écran.
   const [arrivee, setArrivee] = useState(false);
   useEffect(() => {
@@ -1604,7 +1636,20 @@ function PublicLanding({ onShowAuth, onNeedAccount, onComptePro }) {
               <button type="button" className="btn primary" onClick={onComptePro}>Créer mon compte pro</button>
               <button type="button" className="btn ghost" onClick={onShowAuth}>J’ai déjà un compte</button>
             </div>
-            <p className="muted">Tarifs pros et Navette Pro affichés une fois connecté à votre compte pro. Pas de Klarna pour les professionnels.</p>
+            {navettePro && (
+              <div className="espace-pro-navette" aria-label="Exemples de prix Navette Pro">
+                <p className="eyebrow">{navettePro.libelle} — exemples de prix</p>
+                <ul className="espace-pro-points">
+                  {navettePro.axes.map((a) => (
+                    <li key={a.nom}>{a.nom} : <strong>{a.unVehiculeEur} €</strong> pour 1 véhicule, {a.parVehiculeEur} € par véhicule dès 2</li>
+                  ))}
+                </ul>
+                <p className="muted">
+                  Porte à porte, voitures roulantes{navettePro.fenetreJours ? `, fenêtre de ${navettePro.fenetreJours} jours` : ""}, comptes pros uniquement.
+                </p>
+              </div>
+            )}
+            <p className="muted">Votre prix exact (tarif pro ou Navette Pro) s’affiche une fois connecté à votre compte pro. Pas de Klarna pour les professionnels.</p>
           </>
         ) : arrivee ? (
           <>
@@ -2179,6 +2224,8 @@ export default function App() {
       else if (screen === "applications") setAdminTab("applications");
       else if (screen === "assigned") setAdminTab("assigned");
       else if (screen === "transporters") setAdminTab("transporters");
+      // 179 : « Nouveau compte pro à valider » -> Admin › Clients pros.
+      else if (screen === "clients_pros") setAdminTab("clientsPros");
       else if (screen === "paiement") setAdminTab("assigned");
       else if (screen === "notifications") setAdminTab("notifications");
       else if (screen === "legal") setAdminTab("legal");
@@ -2685,6 +2732,8 @@ export default function App() {
     if (account.role === "admin") {
       setMode("admin");
       if (n.type === "frais") setAdminTab("frais");
+      // 179 : « Nouveau compte pro à valider ».
+      else if (n.pushScreen === "clients_pros") setAdminTab("clientsPros");
       else if (n.type === "new_request" || (!n.missionId && n.pushScreen === "offre")) setAdminTab("ondemand");
       else if (n.type === "new_application") setAdminTab("applications");
       else if (target?.status === "assigned") setAdminTab("assigned");
