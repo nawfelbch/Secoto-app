@@ -289,6 +289,9 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 .od-rappel-form { padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border, #ddd); }
 .od-rappel-form label { display: grid; gap: 4px; width: 100%; }
 .od-rappel-moments { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 180 : lien discret du premier écran, avant tout devis. */
+.od-rappel-sans-devis { margin: 8px 0 0; }
+.od-rappel-sans-devis .lien-discret { padding: 0; border: 0; background: none; color: var(--accent-2, inherit); font: inherit; font-size: 0.88rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* 174 : pro validé -> réservation sans carte, virement après livraison. */
 .od-virement-pro { display: grid; gap: 8px; margin: 12px 0; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--accent, #3b82f6); }

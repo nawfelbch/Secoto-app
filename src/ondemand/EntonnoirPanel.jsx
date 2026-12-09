@@ -6,7 +6,7 @@ import { GROUPES_VISITE } from "../lib/sourcesProvenance";
 import { classementVisites } from "../lib/classementVisites";
 
 const COLONNES = [
-  ["arrivee", "Arrivée"], ["adresse_saisie", "Tape une adresse"], ["adresse_choisie", "Choisit une adresse"], ["trajet", "Trajet validé"], ["vehicule", "Véhicule"], ["mode", "Mode"],
+  ["arrivee", "Arrivée"], ["interaction", "Touche la page"], ["adresse_saisie", "Tape une adresse"], ["adresse_choisie", "Choisit une adresse"], ["trajet", "Trajet validé"], ["vehicule", "Véhicule"], ["mode", "Mode"],
   ["dates", "Dates"], ["contact", "Contact"], ["prix", "Prix"], ["reserver", "Réserver"],
 ];
 const SOURCES = GROUPES_VISITE;

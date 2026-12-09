@@ -8,9 +8,11 @@
 import { supabase } from "../supabaseClient";
 import { lireAttribution } from "./attribution";
 import { sourceVisite } from "./sourcesProvenance";
+// 180 : écoute de la 1re interaction, logique pure (testable sous Node).
+export { SEUIL_DEFILEMENT_PX, ecouterInteraction } from "./interactionPage";
 
 const CLE_VISITE = "secoto:visite-entonnoir";
-export const ETAPES = Object.freeze(["arrivee", "adresse_saisie", "adresse_choisie", "trajet", "vehicule", "mode", "dates", "contact", "prix", "erreur_prix", "reserver"]);
+export const ETAPES = Object.freeze(["arrivee", "interaction", "adresse_saisie", "adresse_choisie", "trajet", "vehicule", "mode", "dates", "contact", "prix", "erreur_prix", "reserver"]);
 const envoyees = new Set();
 
 // 168 : provenance regroupée (Ads, naturel, IA, moteurs, réseaux, site, autres, direct).
@@ -42,3 +44,4 @@ export function etapeFormulaire(etape, { connecte = false } = {}) {
     .then(() => supabase.rpc("secoto_etape_formulaire", { p_visite: visite, p_etape: etape, p_source: source, p_mobile: mobile, p_connecte: Boolean(connecte) }))
     .catch(() => { /* jamais bloquant */ });
 }
+
