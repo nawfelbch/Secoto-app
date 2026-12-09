@@ -72,6 +72,31 @@ export function surChangement(fn) {
   ecouteurs.add(fn);
   return () => ecouteurs.delete(fn);
 }
+// 179 : rappel du choix cookies juste avant l'écran du prix, UNE fois par
+// visite, seulement si le visiteur web n'a encore ni accepté ni refusé.
+// Jamais dans l'app iPhone/Android. Le rappel ne bloque rien : le prix
+// s'affiche même si le visiteur l'ignore.
+export const CLE_RAPPEL_PRIX = "secoto:cookies-rappel-prix";
+export function rappelAvantPrixRequis(stockageVisite = null) {
+  if (!bandeauRequis()) return false;
+  try {
+    const s = stockageVisite || window.sessionStorage;
+    return s.getItem(CLE_RAPPEL_PRIX) !== "1";
+  } catch {
+    return true;
+  }
+}
+export function rappelerChoixAvantPrix(stockageVisite = null) {
+  if (!rappelAvantPrixRequis(stockageVisite)) return false;
+  try { (stockageVisite || window.sessionStorage).setItem(CLE_RAPPEL_PRIX, "1"); } catch { /* navigation privée */ }
+  try { window.dispatchEvent(new CustomEvent("secoto:cookies-ouvrir", { detail: { rappelPrix: true } })); } catch { /* ancien navigateur */ }
+  return true;
+}
+/** 179 : « app » (iPhone/Android, jamais de bandeau) ou « web », enregistré sur le devis. */
+export function canalVisite() {
+  return estNatif() ? "app" : "web";
+}
+
 export function ouvrirReglagesCookies() {
   try { window.dispatchEvent(new CustomEvent("secoto:cookies-ouvrir")); } catch { /* ancien navigateur */ }
 }

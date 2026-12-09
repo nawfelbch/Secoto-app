@@ -39,6 +39,8 @@ const ALLOWED_SCREENS = new Set([
   "applications", "requests", "paiement", "transporters",
   // Migration 030.
   "offre", "suivi", "abonnement",
+  // Migration 179 : Admin › Clients pros.
+  "clients_pros",
 ]);
 let firebaseTokenCache = null;
 

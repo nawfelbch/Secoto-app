@@ -67,6 +67,10 @@ export function normalizePublicSignupMetadata(input = {}) {
     ...(typeof input.terms_version === "string" && input.terms_version.trim()
       ? { terms_version: input.terms_version.trim().slice(0, 40) }
       : {}),
+    // 179 : SIREN facultatif d'un client pro (9 chiffres, espaces retirés).
+    ...(role === "client" && clientType === "pro" && /^\d{9}$/.test(String(input.siren ?? "").replace(/\s+/g, ""))
+      ? { siren: String(input.siren).replace(/\s+/g, "") }
+      : {}),
     ...(["web", "ios", "android"].includes(input.terms_platform)
       ? { terms_platform: input.terms_platform }
       : {}),

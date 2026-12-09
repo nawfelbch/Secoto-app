@@ -117,7 +117,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
 - Un fichier `.jsx` qui exporte des composants ne doit pas exporter de constantes
   (règle eslint react-refresh).
 - **Migrations SQL** : `supabase/migrations/AAAAMMJJNNNN_nom.sql`, numéro suivant
-  le dernier (actuel : **178** → prochaine : **179**). Toujours **rejouable**
+  le dernier (actuel : **179** → prochaine : **180**). Toujours **rejouable**
   (`create or replace`, `if not exists`, `on conflict do nothing`), en-tête qui
   explique le pourquoi. Pour patcher une fonction existante par repère :
   `secoto_private.mig074_patch('schema.fonction(args)'::regprocedure, 'ancien texte exact', 'nouveau texte')`
@@ -130,7 +130,7 @@ Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon i
   `order_update`, `live_tracking`, `subscription`, `payment`, `payment_failed`,
   `cancellation`, `course_assigned`, `new_request`. Écrans : `courses`, `documents`,
   `frais`, `available`, `assigned`, `applications`, `requests`, `paiement`,
-  `transporters`, `offre`, `suivi`, `abonnement`.
+  `transporters`, `offre`, `suivi`, `abonnement`, `clients_pros` (179 : Admin › Clients pros).
 
 ## 6. Tests et vérifications (obligatoires avant de proposer un push)
 

@@ -10,10 +10,12 @@ import { bandeauRequis, enregistrerChoix, estNatif } from "./lib/consentement";
 
 export default function BanniereCookies() {
   const [ouvert, setOuvert] = useState(() => bandeauRequis());
+  // 179 : rappel juste avant le prix (même bandeau, mêmes boutons, rien de bloquant).
+  const [rappelPrix, setRappelPrix] = useState(false);
 
   useEffect(() => {
     if (estNatif()) return undefined;
-    const rouvrir = () => setOuvert(true);
+    const rouvrir = (e) => { setRappelPrix(Boolean(e?.detail?.rappelPrix)); setOuvert(true); };
     window.addEventListener("secoto:cookies-ouvrir", rouvrir);
     return () => window.removeEventListener("secoto:cookies-ouvrir", rouvrir);
   }, []);
@@ -27,6 +29,7 @@ export default function BanniereCookies() {
       <div className="cookies-carte">
         <p className="cookies-texte">
           <strong id="cookies-titre">Cookies de mesure publicitaire</strong> (Google, Meta) : seulement avec votre accord, l’application marche pareil sans.{" "}
+          {rappelPrix && <>Votre prix s’affiche quel que soit votre choix.{" "}</>}
           <a href="/politique-confidentialite.html#cookies" target="_blank" rel="noopener noreferrer">En savoir plus</a>
         </p>
         <div className="cookies-actions">

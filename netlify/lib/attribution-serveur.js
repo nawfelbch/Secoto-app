@@ -17,6 +17,9 @@ export function attributionPropre(brut) {
 export async function enregistrerAttribution(admin, quoteId, body) {
   try {
     if (!admin || !quoteId) return;
+    // 179 : canal « app » / « web » (jamais bloquant, ignoré tant que le SQL 179 manque).
+    const canal = ["app", "web"].includes(body?.canal) ? body.canal : null;
+    if (canal) await admin.rpc("secoto_canal_devis", { p_quote_id: quoteId, p_canal: canal }).then(() => null, () => null);
     const attr = attributionPropre(body?.attribution);
     const consentement = typeof body?.consentement === "boolean" ? body.consentement : null;
     if (Object.keys(attr).length === 0 && consentement === null) return;
