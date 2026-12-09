@@ -122,3 +122,28 @@ export function csvGoogle(lignes, nomConversion = "commande_payee") {
   }
   return `${out.join("\n")}\n`;
 }
+
+// 178 : conversions intermédiaires (prix_affiche, reservation, compte_pro_cree)
+// + conversions améliorées pour les prospects (e-mail / téléphone hachés
+// SHA-256 par la base, jamais en clair). Chaque ligne porte son propre nom de
+// conversion. Une ligne sans gclid part si elle a un e-mail ou un téléphone
+// haché. La base ne renvoie que des clients ayant accepté la publicité.
+export const NOMS_CONVERSIONS_GOOGLE = Object.freeze(["prix_affiche", "reservation", "compte_pro_cree", "commande_payee"]);
+const HASH = /^[0-9a-f]{64}$/;
+
+export function csvGoogleV2(lignes) {
+  const out = [
+    "Parameters:TimeZone=Europe/Paris",
+    "Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency,Email,Phone Number,Ad User Data",
+  ];
+  for (const l of lignes || []) {
+    const heure = heureParis(l.event_time);
+    const email = HASH.test(l.email_sha256 || "") ? l.email_sha256 : "";
+    const tel = HASH.test(l.phone_sha256 || "") ? l.phone_sha256 : "";
+    if (!heure || !NOMS_CONVERSIONS_GOOGLE.includes(l.nom)) continue;
+    if (!l.gclid && !email && !tel) continue;
+    out.push([l.gclid || "", l.nom, heure, Number(l.value || 0).toFixed(2), l.currency || "EUR", email, tel, "GRANTED"]
+      .map(csvCell).join(","));
+  }
+  return `${out.join("\n")}\n`;
+}
