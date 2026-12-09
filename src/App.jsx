@@ -5339,6 +5339,7 @@ export default function App() {
                     { n: aTraiter?.commandes_sans_transporteur, libelle: "commandes sans transporteur", action: "Voir", ouvrir: () => { setOngletDemande((o) => ({ tab: "orders", n: o.n + 1 })); setAdminTab("ondemand"); } },
                     { n: pendingApplications.length, libelle: "propositions de transporteurs", action: "Attribuer", ouvrir: () => setAdminTab("applications") },
                     { n: aTraiter?.reglements_en_attente, libelle: "règlements à l’arrivée en attente", action: "Suivre", ouvrir: () => { setOngletDemande((o) => ({ tab: "reglements", n: o.n + 1 })); setAdminTab("ondemand"); } },
+                    { n: aTraiter?.rappels_a_rappeler, libelle: "demandes de rappel (« À rappeler »)", action: "Rappeler", ouvrir: () => { setOngletDemande((o) => ({ tab: "rappels", n: o.n + 1 })); setAdminTab("ondemand"); } },
                     { n: aTraiter?.marges_dues, libelle: "marges dues par les transporteurs", action: "Suivre", ouvrir: () => { setOngletDemande((o) => ({ tab: "reglements", n: o.n + 1 })); setAdminTab("ondemand"); } },
                   ].filter((t) => Number(t.n) > 0).map((t) => (
                     <button key={t.libelle} type="button" className="a-traiter-tuile" onClick={t.ouvrir}>

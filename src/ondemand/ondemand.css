@@ -298,3 +298,4 @@ fieldset.od-reglement:disabled .od-reglement-choix { cursor: default; opacity: .
 /* 175 : demande envoyée sans carte, carte demandée quand un transporteur est disponible. */
 .od-sans-carte { display: grid; gap: 8px; margin: 12px 0; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--accent, #3b82f6); }
 .od-dispo-garantir { border-left: 4px solid var(--accent, #3b82f6); }
+.od-card-urgent { border-left: 3px solid var(--accent, #f59e0b); }

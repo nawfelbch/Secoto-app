@@ -10,7 +10,8 @@ import { humanizeError } from "./humanError";
 import { randomIdempotencyKey } from "./fileSafety";
 import { attributionPourEnvoi, lireAttribution } from "./attribution";
 import { sourceVisite } from "./sourcesProvenance";
-import { canalVisite, consentementPub } from "./consentement";
+import { canalVisite, consentementPub, surChangement } from "./consentement";
+import { lireRappel, memoriserRappel } from "./rappels";
 
 export const VEHICLE_CLASSES = [
   { value: "voiture", label: "Voiture" },
@@ -249,11 +250,24 @@ export const demanderRappel = (quoteId, token, telephone, moment) =>
     "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
 
 // 180 : rappel demandé dès le premier écran, avant tout devis (même alerte admin).
-export function demanderRappelSansDevis(telephone, moment) {
+// 181 : + provenance (gclid, utm, gardés 30 jours), choix cookies et canal ;
+// un choix cookies fait APRÈS la demande est reporté sur elle (jeton).
+let suiviConsentementRappel = false;
+export async function demanderRappelSansDevis(telephone, moment) {
   let source = "direct";
   try { source = sourceVisite(lireAttribution()); } catch { /* stockage indisponible */ }
-  return rpc("secoto_demande_rappel_sans_devis", { p_telephone: telephone || null, p_moment: moment || "maintenant", p_source: source },
-    "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
+  const reponse = await rpc("secoto_demande_rappel_sans_devis", {
+    p_telephone: telephone || null, p_moment: moment || "maintenant", p_source: source,
+    p_attribution: attributionPourEnvoi(), p_consentement: consentementPub(), p_canal: canalVisite(),
+  }, "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
+  if (memoriserRappel(reponse) && !suiviConsentementRappel) {
+    suiviConsentementRappel = true;
+    surChangement((accepte) => {
+      const r = lireRappel();
+      if (r) rpc("secoto_rappel_consentement", { p_id: r.id, p_jeton: r.jeton, p_consentement: Boolean(accepte) }).catch(() => {});
+    });
+  }
+  return reponse;
 }
 
 export function takeAnonQuote() {
@@ -385,6 +399,9 @@ export async function uploadEligibilityFile({ businessId, applicationId, file, k
 
 // ---- Administration ----------------------------------------------------------
 export const admin = {
+  // 181 : demandes de rappel (« Pas le temps ? » et « Être rappelé »).
+  rappels: (jours = 60) => rpc("secoto_admin_rappels", { p_jours: jours }),
+  rappelStatut: (id, statut) => rpc("secoto_admin_rappel_statut", { p_id: id, p_statut: statut }),
   // 103 : distance routière calculée par le serveur, compteurs « À traiter »,
   // prix du barème pour un devis manuel (lecture seule).
   route: (from, to, mode) => callFunction("admin-route", { from, to, mode }),
