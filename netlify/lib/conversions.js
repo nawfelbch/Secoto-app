@@ -128,7 +128,7 @@ export function csvGoogle(lignes, nomConversion = "commande_payee") {
 // SHA-256 par la base, jamais en clair). Chaque ligne porte son propre nom de
 // conversion. Une ligne sans gclid part si elle a un e-mail ou un téléphone
 // haché. La base ne renvoie que des clients ayant accepté la publicité.
-export const NOMS_CONVERSIONS_GOOGLE = Object.freeze(["prix_affiche", "reservation", "compte_pro_cree", "commande_payee"]);
+export const NOMS_CONVERSIONS_GOOGLE = Object.freeze(["prix_affiche", "reservation", "compte_pro_cree", "commande_payee", "rappel_demande"]);
 const HASH = /^[0-9a-f]{64}$/;
 
 export function csvGoogleV2(lignes) {
