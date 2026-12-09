@@ -2019,3 +2019,34 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
 .espace-choix .pick-tile { justify-content: center; text-align: center; font-weight: 600; }
 .espace-pro-points { list-style: none; margin: 0 auto 14px; padding: 0; display: grid; gap: 6px; max-width: 56ch; text-align: left; }
 .espace-pro-points li { font-weight: 600; font-size: 0.95rem; }
+
+/* 09/12/2026 : audit responsive de l'accueil (portails Particuliers / Pros).
+   - Téléphone : titre et boutons du haut sur une seule ligne, alignés.
+   - Boutons d'action centrés comme le reste du hero (ordinateur).
+   - Bloc « Navette Pro » : encadré, espacé des boutons, titre lisible. */
+.landing-public .hero .actions-row { justify-content: center; }
+.espace-pro-navette { margin: 18px auto 14px; max-width: 62ch; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: rgba(255, 106, 26, 0.05); }
+.espace-pro-navette .eyebrow { letter-spacing: 0.14em; text-align: center; margin: 0 0 8px; line-height: 1.3; }
+.espace-pro-navette .espace-pro-points { max-width: none; margin: 0 0 8px; }
+.espace-pro-navette .muted { margin: 0; text-align: center; font-size: 0.85rem; }
+@media (max-width: 640px) {
+  .landing-public .app-header { flex-wrap: nowrap; justify-content: space-between; }
+  .landing-public .app-header > div:first-child { min-width: 0; flex: 1 1 auto; }
+  .landing-public .app-header h1 { line-height: 1.1; }
+  .landing-public .topbar-actions { flex-shrink: 0; margin-left: auto; }
+  .landing-public .app-header .lbl-long { display: none; }
+}
+@media (max-width: 360px) {
+  .landing-public .app-header h1 { font-size: 1.1rem; }
+  .landing-public .topbar-actions { gap: 6px; }
+}
+@media (max-width: 360px) {
+  .espace-pro-navette .eyebrow { letter-spacing: 0.06em; }
+}
+/* Écran de connexion sur téléphone : les 3 onglets tiennent sur la largeur
+   (plus d'onglet « Créer un compte » coupé) et le bouton thème garde sa taille. */
+@media (max-width: 640px) {
+  .auth-screen .tabs { overflow-x: visible; }
+  .auth-screen .tabs button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; padding: 9px 6px; }
+  .auth-screen .header-actions .theme-toggle { flex: 0 0 auto; }
+}

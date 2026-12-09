@@ -1282,7 +1282,7 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell auth-screen">
       <header className="app-header">
         <div>
           <MarqueSecoto balise="p" className="eyebrow" />
@@ -1619,7 +1619,7 @@ function PublicLanding({ onShowAuth, onNeedAccount, onComptePro }) {
         <div><MarqueSecoto balise="p" className="eyebrow" /><h1>Transport de véhicules</h1></div>
         <div className="topbar-actions">
           <ThemeToggle />
-          <button className="btn ghost small" onClick={onShowAuth}>Espace pro / Connexion</button>
+          <button className="btn ghost small" onClick={onShowAuth}><span className="lbl-long">Espace pro /</span>Connexion</button>
         </div>
       </header>
 
