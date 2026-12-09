@@ -28,7 +28,9 @@ export default function BanniereCookies() {
       {/* 113 : bandeau compact — l'ancien recouvrait le formulaire sur mobile. */}
       <div className="cookies-carte">
         <p className="cookies-texte">
-          <strong id="cookies-titre">Cookies de mesure publicitaire</strong> (Google, Meta) : seulement avec votre accord, l’application marche pareil sans.{" "}
+          {/* 180 : texte court sur mobile, pour ne plus recouvrir le formulaire. */}
+          <span className="cookies-long"><strong id="cookies-titre">Cookies de mesure publicitaire</strong> (Google, Meta) : seulement avec votre accord, l’application marche pareil sans.{" "}</span>
+          <span className="cookies-court"><strong>Cookies pub</strong> (Google, Meta), avec votre accord.{" "}</span>
           {rappelPrix && <>Votre prix s’affiche quel que soit votre choix.{" "}</>}
           <a href="/politique-confidentialite.html#cookies" target="_blank" rel="noopener noreferrer">En savoir plus</a>
         </p>

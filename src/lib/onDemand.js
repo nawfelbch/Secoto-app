@@ -8,7 +8,8 @@ import { supabase } from "../supabaseClient";
 import { getPlatform, getServerFunctionUrl } from "../platform/runtime";
 import { humanizeError } from "./humanError";
 import { randomIdempotencyKey } from "./fileSafety";
-import { attributionPourEnvoi } from "./attribution";
+import { attributionPourEnvoi, lireAttribution } from "./attribution";
+import { sourceVisite } from "./sourcesProvenance";
 import { canalVisite, consentementPub } from "./consentement";
 
 export const VEHICLE_CLASSES = [
@@ -246,6 +247,14 @@ export const monStatutPro = () => rpc("secoto_mon_statut_pro", {}).catch(() => n
 export const demanderRappel = (quoteId, token, telephone, moment) =>
   rpc("secoto_demande_rappel", { p_quote_id: quoteId, p_token: token || null, p_telephone: telephone || null, p_moment: moment || "maintenant" },
     "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
+
+// 180 : rappel demandé dès le premier écran, avant tout devis (même alerte admin).
+export function demanderRappelSansDevis(telephone, moment) {
+  let source = "direct";
+  try { source = sourceVisite(lireAttribution()); } catch { /* stockage indisponible */ }
+  return rpc("secoto_demande_rappel_sans_devis", { p_telephone: telephone || null, p_moment: moment || "maintenant", p_source: source },
+    "Impossible d’enregistrer votre demande de rappel. Appelez-nous au 07 83 27 82 31.");
+}
 
 export function takeAnonQuote() {
   let token = null;

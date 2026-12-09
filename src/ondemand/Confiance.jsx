@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { demanderRappel, lireAnonQuote } from "../lib/onDemand";
-import { etapesPaiement, MESSAGE_CONFIANCE, MOMENTS_RAPPEL, telephoneRappelValide, TELEPHONE_SECOTO } from "../lib/confiance";
+import { demanderRappel, demanderRappelSansDevis, lireAnonQuote } from "../lib/onDemand";
+import { etapesPaiement, MESSAGE_CONFIANCE, MOMENTS_RAPPEL, telephoneRappelValide, TELEPHONE_SECOTO, TEXTE_RAPPEL_SANS_DEVIS } from "../lib/confiance";
 
 // ============================================================================
 // SECOTO 173 — Confiance avant la réservation.
@@ -8,6 +8,8 @@ import { etapesPaiement, MESSAGE_CONFIANCE, MOMENTS_RAPPEL, telephoneRappelValid
 // FriseConfiance : « 0 € aujourd'hui → montant réservé → débité à la
 // livraison », affichée en règlement à l'arrivée (écran de prix et carte).
 // EtreRappele : le client demande un rappel ; SECOTO reçoit une alerte.
+// 180 : « sansDevis » — dès le premier écran, avant tout devis (« Pas le
+// temps ? »), même formulaire et même alerte admin.
 // ============================================================================
 
 export function FriseConfiance({ mode = "plateau", compact = false }) {
@@ -31,21 +33,22 @@ export function FriseConfiance({ mode = "plateau", compact = false }) {
   );
 }
 
-export function EtreRappele({ quoteId, token = null, telephone = "" }) {
+export function EtreRappele({ quoteId, token = null, telephone = "", sansDevis = false }) {
   const [ouvert, setOuvert] = useState(false);
   const [tel, setTel] = useState(telephone || "");
   const [moment, setMoment] = useState("maintenant");
   const [etat, setEtat] = useState("");
   const [erreur, setErreur] = useState("");
-  if (!quoteId) return null;
+  if (!quoteId && !sansDevis) return null;
 
   async function envoyer(e) {
     e.preventDefault();
-    if (tel && !telephoneRappelValide(tel)) { setErreur("Vérifiez votre numéro de téléphone."); return; }
+    if ((tel || sansDevis) && !telephoneRappelValide(tel)) { setErreur("Vérifiez votre numéro de téléphone."); return; }
     setEtat("envoi");
     setErreur("");
     try {
-      await demanderRappel(quoteId, token || lireAnonQuote(), tel.trim(), moment);
+      if (sansDevis) await demanderRappelSansDevis(tel.trim(), moment);
+      else await demanderRappel(quoteId, token || lireAnonQuote(), tel.trim(), moment);
       setEtat("ok");
     } catch (err) {
       setErreur(err?.message || `Appelez-nous au ${TELEPHONE_SECOTO}.`);
@@ -61,6 +64,13 @@ export function EtreRappele({ quoteId, token = null, telephone = "" }) {
       </div>
     );
   }
+  if (!ouvert && sansDevis) {
+    return (
+      <p className="od-rappel od-rappel-sans-devis">
+        <button className="lien-discret" type="button" onClick={() => setOuvert(true)}>{TEXTE_RAPPEL_SANS_DEVIS}</button>
+      </p>
+    );
+  }
   if (!ouvert) {
     return (
       <div className="od-rappel">
@@ -71,11 +81,11 @@ export function EtreRappele({ quoteId, token = null, telephone = "" }) {
   }
   return (
     <form className="od-rappel od-rappel-form" onSubmit={envoyer}>
-      <strong>L’Équipe SECOTO vous rappelle, sans engagement</strong>
+      <strong>{sansDevis ? "L’Équipe SECOTO vous rappelle avec votre prix, sans engagement" : "L’Équipe SECOTO vous rappelle, sans engagement"}</strong>
       <label>
         Votre téléphone
         <input type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)}
-          placeholder={telephone ? "" : "06 12 34 56 78"} required={!telephone} />
+          placeholder={telephone ? "" : "06 12 34 56 78"} required={!telephone || sansDevis} />
       </label>
       <div className="od-rappel-moments" role="radiogroup" aria-label="Quand vous rappeler ?">
         {MOMENTS_RAPPEL.map((m) => (

@@ -1872,6 +1872,20 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
 @media (max-width: 640px) {
   .landing-public .hero-verif { font-size: 0.78rem; margin: 4px auto 6px; }
 }
+/* 180 : sur mobile, texte court (deux lignes au plus) et bandeau bas plus fin,
+   pour que le champ « Adresse de prise en charge » reste visible. Refuser et
+   Accepter gardent exactement le même style. */
+.cookies-court { display: none; }
+@media (max-width: 640px) {
+  .cookies-long { display: none; }
+  .cookies-court { display: inline; }
+  .cookies-bandeau { padding: 0 6px max(4px, env(safe-area-inset-bottom, 0px)); }
+  .cookies-carte { gap: 8px; padding: 6px 8px; border-radius: 12px; }
+  .cookies-carte .cookies-texte { font-size: 0.72rem; line-height: 1.25; }
+  .cookies-carte .cookies-texte a { white-space: nowrap; }
+  .cookies-carte .cookies-btn { min-height: 32px; padding: 4px 10px; font-size: 0.78rem; }
+  body:has(.cookies-bandeau) .landing-public { padding-bottom: 60px; }
+}
 
 .acq-periodes { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--glass-soft); }
 .acq-periodes button { min-height: 40px; padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.86rem; }

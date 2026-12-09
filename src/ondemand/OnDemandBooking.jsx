@@ -19,7 +19,7 @@ import { acceptPaymentWaiver, fetchPayment, payNow, watchPayment } from "../lib/
 import { evenement, rappelerChoixAvantPrix, surChangement } from "../lib/consentement";
 import ContactAvantPrix from "./ContactAvantPrix";
 import ReserverExpress from "./ReserverExpress";
-import { etapeFormulaire } from "../lib/entonnoir";
+import { ecouterInteraction, etapeFormulaire } from "../lib/entonnoir";
 import { contactMemorise, contactValide, memoriserContact, telephoneLisible } from "../lib/contactDevis";
 import RenonciationRetractation from "./RenonciationRetractation";
 
@@ -157,6 +157,11 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
   useEffect(() => {
     if (etapeContact) etapeFormulaire("dates", { connecte: !anonyme });
   }, [etapeContact, anonyme]);
+  // 180 : le visiteur touche la page (défilement, clic, toucher) au premier écran.
+  useEffect(() => {
+    if (initialQuote || step !== 0 || typeof window === "undefined") return undefined;
+    return ecouterInteraction(window, () => etapeFormulaire("interaction", { connecte: !anonyme }));
+  }, [step, initialQuote, anonyme]);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -815,6 +820,8 @@ export default function OnDemandBooking({ flags, onBooked, initialQuote = null, 
         )}
         {stepError && step < 4 && <small className="muted" aria-live="polite">{stepError}</small>}
       </div>
+      {/* 180 : premier écran — « Pas le temps ? » (même circuit que « Être rappelé »). */}
+      {step === 0 && !initialQuote && <EtreRappele sansDevis />}
       {step === 4 && offreChoisie && !anonyme && !useSubscription && <OffreDecomposition offre={offreChoisie} />}
       {step === 4 && quote && ["priced", "manual_priced"].includes(quote.status) && !flags?.od_payments && !useSubscription && (
         <p className="muted">Le paiement en ligne n’est pas encore ouvert : contactez SECOTO pour confirmer ce devis.</p>

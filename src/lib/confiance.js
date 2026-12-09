@@ -38,3 +38,6 @@ export function telephoneRappelValide(tel) {
 }
 
 export const TELEPHONE_SECOTO = "07 83 27 82 31";
+
+// 180 : lien discret du premier écran, avant tout devis (aucun délai promis).
+export const TEXTE_RAPPEL_SANS_DEVIS = "Pas le temps ? Laissez votre numéro, on vous rappelle avec votre prix.";
