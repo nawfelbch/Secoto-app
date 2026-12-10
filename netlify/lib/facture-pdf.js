@@ -21,7 +21,7 @@ export const SECOTO = {
   adresse2: "92120 Montrouge",
   email: "contact.secoto@gmail.com",
   telephone: "07 83 27 82 31",
-  siret: "951 857 531 00028",
+  siret: "951 857 531 00051",
 };
 
 const MM = 72 / 25.4;
