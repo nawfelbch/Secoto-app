@@ -131,18 +131,33 @@ export function csvGoogle(lignes, nomConversion = "commande_payee") {
 export const NOMS_CONVERSIONS_GOOGLE = Object.freeze(["prix_affiche", "reservation", "compte_pro_cree", "commande_payee", "rappel_demande"]);
 const HASH = /^[0-9a-f]{64}$/;
 
+// Heure de Paris AVEC son décalage (« 2026-12-09 11:00:00+01:00 ») : le
+// Gestionnaire de données de Google Ads (import HTTPS) lit le fuseau dans
+// chaque heure et ne comprend pas la ligne « Parameters:TimeZone=… ».
+export function heureParisAvecFuseau(iso) {
+  const heure = heureParis(iso);
+  if (!heure) return null;
+  const nom = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", timeZoneName: "longOffset" })
+    .formatToParts(new Date(iso)).find((p) => p.type === "timeZoneName")?.value || "";
+  const m = nom.match(/([+-]\d{2}:\d{2})$/);
+  return `${heure}${m ? m[1] : "+00:00"}`;
+}
+
+// Format du Gestionnaire de données (import HTTPS) : la 1re ligne = les noms
+// de colonnes ; « Row ID » = clé unique de la conversion (nom:identifiant),
+// qui permet à Google d'écarter un doublon.
 export function csvGoogleV2(lignes) {
   const out = [
-    "Parameters:TimeZone=Europe/Paris",
-    "Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency,Email,Phone Number,Ad User Data",
+    "Row ID,Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency,Email,Phone Number,Ad User Data",
   ];
   for (const l of lignes || []) {
-    const heure = heureParis(l.event_time);
+    const heure = heureParisAvecFuseau(l.event_time);
     const email = HASH.test(l.email_sha256 || "") ? l.email_sha256 : "";
     const tel = HASH.test(l.phone_sha256 || "") ? l.phone_sha256 : "";
     if (!heure || !NOMS_CONVERSIONS_GOOGLE.includes(l.nom)) continue;
     if (!l.gclid && !email && !tel) continue;
-    out.push([l.gclid || "", l.nom, heure, Number(l.value || 0).toFixed(2), l.currency || "EUR", email, tel, "GRANTED"]
+    const id = l.cle || `${l.nom}:${l.gclid || email || tel}:${heure}`;
+    out.push([id, l.gclid || "", l.nom, heure, Number(l.value || 0).toFixed(2), l.currency || "EUR", email, tel, "GRANTED"]
       .map(csvCell).join(","));
   }
   return `${out.join("\n")}\n`;

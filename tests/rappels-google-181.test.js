@@ -18,8 +18,8 @@ test("181 : la copie à coller est identique à la migration", () => {
 test("181 point 2 : rappel_demande accepté dans le fichier Google, valeur 0", () => {
   assert.ok(NOMS_CONVERSIONS_GOOGLE.includes("rappel_demande"));
   const csv = csvGoogleV2([{ nom: "rappel_demande", gclid: "", event_time: "2026-12-09T10:00:00Z", value: 0, phone_sha256: "a".repeat(64) }]);
-  assert.match(csv, /,rappel_demande,2026-12-09 11:00:00,0\.00,EUR,/);
-  assert.match(csv, /^,rappel_demande,.*,a{64},GRANTED$/m, "ligne sans gclid mais avec téléphone haché");
+  assert.match(csv, /,rappel_demande,2026-12-09 11:00:00\+01:00,0\.00,EUR,/);
+  assert.match(csv, /^[^,]+,,rappel_demande,.*,a{64},GRANTED$/m, "ligne sans gclid mais avec téléphone haché");
 });
 
 test("181 point 2 : SQL — consentement obligatoire, tests exclus, clés distinctes", () => {
