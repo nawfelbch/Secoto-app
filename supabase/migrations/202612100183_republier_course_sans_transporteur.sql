@@ -73,14 +73,11 @@ revoke all on function secoto_private.od_republier(uuid, text) from public, anon
 
 -- Admin : « Publiée » = attribuée à personne ------------------------------------
 select secoto_private.mig074_patch('public.secoto_admin_set_mission_stage(uuid,text,text,uuid)'::regprocedure,
-  '  v_needs_pickup boolean;',
-  '  v_needs_pickup boolean;
-  v_order_id uuid;  -- 183');
-
-select secoto_private.mig074_patch('public.secoto_admin_set_mission_stage(uuid,text,text,uuid)'::regprocedure,
   '  if v_status not in (''published'', ''assigned'', ''completed'', ''cancelled'') then',
   '  -- 183 : « Publiée — en recherche de transporteur » libère la course.
   if v_status = ''published'' then
+   declare v_order_id uuid;
+   begin
     if exists (select 1 from public.transport_orders o
                 where o.mission_id = p_mission_id and o.status in (''picked_up'', ''delivered'')) then
       raise exception ''Véhicule déjà chargé : impossible de remettre cette course en recherche.'';
@@ -97,6 +94,7 @@ select secoto_private.mig074_patch('public.secoto_admin_set_mission_stage(uuid,t
      where id = p_mission_id and assigned_transporter_id is not null;
     select * into v_mission from public.missions m where m.id = p_mission_id;
     v_progress := ''assigned_pending'';
+   end;
   end if;
 
   if v_status not in (''published'', ''assigned'', ''completed'', ''cancelled'') then');
