@@ -4,6 +4,8 @@ import { Capacitor } from '@capacitor/core'
 import './index.css'
 import App from './App.jsx'
 import BanniereCookies from './BanniereCookies.jsx'
+import DesinscriptionInvitation from './apporteur/DesinscriptionInvitation.jsx'
+import { jetonDesinscription } from './lib/apporteur.js'
 import { capterAttribution } from './lib/attribution.js'
 import { initialiserConsentement } from './lib/consentement.js'
 import { registerServiceWorker } from './push.js'
@@ -19,10 +21,13 @@ if (typeof document !== 'undefined' && Capacitor.isNativePlatform()) {
 capterAttribution()
 initialiserConsentement()
 
+// 186 : lien « ne plus recevoir d'invitations » d'un e-mail d'apporteur.
+const jetonRefus = typeof window !== 'undefined' ? jetonDesinscription(window.location.search) : null
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
-    <BanniereCookies />
+    {jetonRefus ? <DesinscriptionInvitation token={jetonRefus} /> : <App />}
+    {!jetonRefus && <BanniereCookies />}
   </StrictMode>,
 )
 
