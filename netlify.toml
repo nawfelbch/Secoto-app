@@ -62,6 +62,15 @@
   status = 200
   force = true
 
+# 178 : l'import programmé de Google Ads (Gestionnaire de données > HTTPS)
+# exige une adresse qui finit par .csv. Même fichier, même identifiant et mot
+# de passe que /.netlify/functions/conversions-google.
+[[redirects]]
+  from = "/conversions-google.csv"
+  to = "/.netlify/functions/conversions-google"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
