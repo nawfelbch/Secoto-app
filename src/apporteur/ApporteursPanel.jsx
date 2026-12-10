@@ -79,14 +79,14 @@ function FicheApporteur({ a, onChange }) {
     <article className="mission-card">
       <div className="card-top">
         <strong>{a.nom}</strong>
-        <span className={`od-pill ${a.suspendu ? "is-bad" : "is-ok"}`}>{a.suspendu ? "Suspendu" : "Actif"}</span>
+        <span className={`od-pill ${a.suspendu ? "is-bad" : a.valide ? "is-ok" : "is-warn"}`}>{a.suspendu ? "Suspendu" : a.valide ? "Validé" : "À valider"}</span>
       </div>
       <p className="muted">
         {a.email}{a.phone ? ` · ${a.phone}` : ""}{a.siret ? ` · SIRET ${a.siret}` : " · SIRET non renseigné"}
       </p>
       <p className="muted">
         Inscrit le {dateFr(a.created_at)} · CGU apporteur {a.cgu_accepted_at ? `acceptées le ${dateFr(a.cgu_accepted_at)}` : "non acceptées"}
-        {" · "}Carnet {a.carnet} · inscrits {a.inscrits} · rattachés {a.rattaches}
+        {" · "}Carnet {a.carnet} · inscrits {a.inscrits} · rattachés {a.rattaches} · invitations SECOTO 24 h {a.invitations_24h ?? 0}
       </p>
       <div className="actions-row">
         <label className="inline-field">Commission (%)
@@ -95,6 +95,14 @@ function FicheApporteur({ a, onChange }) {
         </label>
         <button className="btn small ghost" type="button" disabled={busy}
           onClick={() => maj({ commission_pct: taux === "" ? null : Number(taux) })}>Appliquer</button>
+        {/* 185 : la validation ouvre les SMS / e-mails envoyés au nom de SECOTO. */}
+        {a.valide ? (
+          <button className="btn small ghost" type="button" disabled={busy}
+            onClick={() => maj({ valide: false }, "Retirer la validation ? L'apporteur ne pourra plus envoyer de SMS ni d'e-mail SECOTO.")}>Retirer la validation</button>
+        ) : (
+          <button className="btn small primary" type="button" disabled={busy}
+            onClick={() => maj({ valide: true }, "Valider cet apporteur ? Il pourra faire envoyer des SMS et e-mails d'invitation au nom de SECOTO.")}>Valider</button>
+        )}
         <button className="btn small ghost" type="button" onClick={voirCarnet}>{carnet ? "Masquer le carnet" : "Voir le carnet"}</button>
         {a.suspendu ? (
           <button className="btn small primary" type="button" disabled={busy} onClick={() => maj({ suspendu: false })}>Réactiver</button>
