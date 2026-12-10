@@ -26,7 +26,7 @@ test("l'ancien transporteur est prévenu, sans pénalité, et ne reçoit pas de 
 });
 
 test("refusé si le véhicule est déjà chargé ; paiement non touché", () => {
-  assert.match(sql, /o\.status in \(''picked_up'', ''delivered''\)/);
+  assert.match(sql, /o\.status in \('picked_up', 'delivered'\)/);
   assert.doesNotMatch(sql, /public\.payments/);
 });
 
@@ -37,4 +37,9 @@ test("une mission sans commande publiée redevient attribuée à personne", () =
 
 test("l'admin voit que la course a été remise en recherche", () => {
   assert.match(app, /data\?\.commande_remise_en_recherche/);
+});
+
+test("le patch utilise des chaînes $…$ (collage dans l'éditeur Supabase)", () => {
+  assert.match(sql, /\$ancre\$  if v_status not in \('published'/);
+  assert.match(sql, /declare v_order_id uuid;/);
 });

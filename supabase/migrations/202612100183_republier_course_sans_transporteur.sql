@@ -72,31 +72,31 @@ $$;
 revoke all on function secoto_private.od_republier(uuid, text) from public, anon, authenticated;
 
 -- Admin : « Publiée » = attribuée à personne ------------------------------------
+-- Chaînes entre $…$ (et non '…') : l'éditeur SQL de Supabase coupait la
+-- requête sur les guillemets doublés.
 select secoto_private.mig074_patch('public.secoto_admin_set_mission_stage(uuid,text,text,uuid)'::regprocedure,
-  '  v_needs_pickup boolean;',
-  '  v_needs_pickup boolean;
-  v_order_id uuid;  -- 183');
-
-select secoto_private.mig074_patch('public.secoto_admin_set_mission_stage(uuid,text,text,uuid)'::regprocedure,
-  '  if v_status not in (''published'', ''assigned'', ''completed'', ''cancelled'') then',
-  '  -- 183 : « Publiée — en recherche de transporteur » libère la course.
-  if v_status = ''published'' then
+  $ancre$  if v_status not in ('published', 'assigned', 'completed', 'cancelled') then$ancre$,
+  $nouveau$  -- 183 : « Publiée — en recherche de transporteur » libère la course.
+  if v_status = 'published' then
+   declare v_order_id uuid;
+   begin
     if exists (select 1 from public.transport_orders o
-                where o.mission_id = p_mission_id and o.status in (''picked_up'', ''delivered'')) then
-      raise exception ''Véhicule déjà chargé : impossible de remettre cette course en recherche.'';
+                where o.mission_id = p_mission_id and o.status in ('picked_up', 'delivered')) then
+      raise exception 'Véhicule déjà chargé : impossible de remettre cette course en recherche.';
     end if;
     select o.id into v_order_id from public.transport_orders o
-     where o.mission_id = p_mission_id and o.status = ''partner_confirmed'' for update;
+     where o.mission_id = p_mission_id and o.status = 'partner_confirmed' for update;
     if v_order_id is not null then
-      perform secoto_private.od_republier(v_order_id, ''Remise en recherche par SECOTO (admin)'');
+      perform secoto_private.od_republier(v_order_id, 'Remise en recherche par SECOTO (admin)');
       select * into v_mission from public.missions m where m.id = p_mission_id;
-      return secoto_private.finish_operation(''admin_set_stage'', p_idempotency_key,
-        to_jsonb(v_mission) || jsonb_build_object(''commande_remise_en_recherche'', v_order_id));
+      return secoto_private.finish_operation('admin_set_stage', p_idempotency_key,
+        to_jsonb(v_mission) || jsonb_build_object('commande_remise_en_recherche', v_order_id));
     end if;
     update public.missions set assigned_transporter_id = null, assigned_transporter_name = null
      where id = p_mission_id and assigned_transporter_id is not null;
     select * into v_mission from public.missions m where m.id = p_mission_id;
-    v_progress := ''assigned_pending'';
+    v_progress := 'assigned_pending';
+   end;
   end if;
 
-  if v_status not in (''published'', ''assigned'', ''completed'', ''cancelled'') then');
+  if v_status not in ('published', 'assigned', 'completed', 'cancelled') then$nouveau$);
