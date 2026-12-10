@@ -88,6 +88,10 @@ import AddressAutocomplete from "./AddressAutocomplete";
 import ContactPanel from "./ContactPanel";
 import ClientsPanel from "./ClientsPanel";
 import ClientsProsPanel from "./ClientsProsPanel";
+// 184 : espace apporteur d'affaires.
+import EspaceApporteur from "./apporteur/EspaceApporteur";
+import ApporteursPanel from "./apporteur/ApporteursPanel";
+import { apporteurApi, jetonInvitation, siretPropre, typeInscriptionDepuisInvitation } from "./lib/apporteur";
 import {
   AdminClaimSharePanel,
   ClientClaimRecoveryPanel,
@@ -1118,14 +1122,29 @@ function lienComptePro() {
   try { return new URLSearchParams(window.location.search).get("compte") === "pro"; } catch { return false; }
 }
 
+// 184 : l'inscription apporteur d'affaires n'est proposée que par ce lien
+// tant que la publication de missions (185) et le paiement (186) ne sont pas
+// en ligne. Elle sera visible pour tous avant l'envoi à Apple.
+function lienCompteApporteur() {
+  try { return new URLSearchParams(window.location.search).get("compte") === "apporteur"; } catch { return false; }
+}
+function jetonInvitationApporteur() {
+  try { return jetonInvitation(window.location.search); } catch { return null; }
+}
+
 function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitial = null, proInitial = false, onMissionAccessComplete }) {
   const claimMode = Boolean(claimInvite?.token || claimInvite?.code);
   const [authMode, setAuthMode] = useState(claimMode ? "mission" : modeInitial || (repriseLien ? "signup" : "login"));
   // Devis sans compte (lien de paiement ou demande qui vient d'être faite) :
   // seulement « Créer un compte » et « Connexion », rien d'autre à choisir.
   const repriseSansPrix = Boolean(repriseLien && !repriseLien.prixCents);
-  const [role, setRole] = useState("client");
+  // 184 : un transporteur invité par un apporteur arrive avec un jeton.
+  const [invitationApporteur] = useState(() => (claimMode ? null : jetonInvitationApporteur()));
+  const [invitationInfo, setInvitationInfo] = useState(null);
+  const apporteurPropose = !claimMode && !invitationApporteur && lienCompteApporteur();
+  const [role, setRole] = useState(() => (invitationApporteur ? "transporter" : apporteurPropose ? "broker" : "client"));
   const effectiveRole = claimMode ? "client" : role;
+  const [siret, setSiret] = useState("");
 
 
   const [transporterType, setTransporterType] = useState("convoyeur");
@@ -1154,6 +1173,18 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
   const [city, setCity] = useState("");
   // 179 : SIREN facultatif à l'inscription pro (la ville n'est plus demandée au pro).
   const [siren, setSiren] = useState("");
+  // 184 : invitation d'un apporteur -> nom et activité préremplis.
+  useEffect(() => {
+    if (!invitationApporteur) return undefined;
+    let vivant = true;
+    apporteurApi.invitation(supabase, invitationApporteur).then((info) => {
+      if (!vivant || !info) return;
+      setInvitationInfo(info);
+      setTransporterType(typeInscriptionDepuisInvitation(info.transport_type));
+      setFullName((v) => v || info.full_name || "");
+    }).catch(() => {});
+    return () => { vivant = false; };
+  }, [invitationApporteur]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1239,6 +1270,25 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
       return;
     }
 
+    // 184 : un apporteur accepte obligatoirement ses conditions (horodatées en base).
+    if (effectiveRole === "broker") {
+      if (!conditions || !conditionsCochees) {
+        setError("Les conditions apporteur d’affaires sont momentanément indisponibles. Réessayez dans un instant.");
+        setLoading(false);
+        return;
+      }
+      if (!companyName.trim()) {
+        setError("Merci d’indiquer votre nom commercial ou votre société.");
+        setLoading(false);
+        return;
+      }
+      if (siret.trim() && !siretPropre(siret)) {
+        setError("Le SIRET comporte 14 chiffres (ou laissez le champ vide).");
+        setLoading(false);
+        return;
+      }
+    }
+
     const cleanEmail = email.trim().toLowerCase();
     const metadata = normalizePublicSignupMetadata({
       role: effectiveRole,
@@ -1247,6 +1297,8 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
       phone,
       city: proSignup ? "" : city,
       siren: proSignup ? sirenPropre(siren) : null,
+      siret: effectiveRole === "broker" ? siretPropre(siret) : null,
+      invitation_apporteur: effectiveRole === "transporter" ? invitationApporteur : null,
       transporter_type: transporterType,
       client_type: clientType,
       receives_standard_plateau: receivesStandardPlateau,
@@ -1428,7 +1480,23 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
                       <strong>Transporteur</strong>
                       <small>Je réalise des missions de transport</small>
                     </button>
+                    {apporteurPropose && (
+                      <button type="button" className={`pick-tile ${role === "broker" ? "selected" : ""}`} onClick={() => setRole("broker")}>
+                        <strong>Apporteur d’affaires</strong>
+                        <small>Je publie des missions à mon tarif pour le réseau SECOTO</small>
+                      </button>
+                    )}
                   </div>
+                  {invitationInfo?.apporteur && role === "transporter" && (
+                    <p className="alert success" style={{ marginTop: 12 }}>
+                      {invitationInfo.apporteur} vous invite sur SECOTO : créez votre compte transporteur pour recevoir ses missions et celles du réseau.
+                    </p>
+                  )}
+                  {role === "broker" && (
+                    <p className="muted" style={{ marginTop: 12 }}>
+                      SECOTO met en relation : vous fixez le prix de vos missions et choisissez le transporteur. Vous êtes responsable de votre statut et de vos obligations.
+                    </p>
+                  )}
                 </>
               )}
 
@@ -1511,11 +1579,18 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
 
               <form className="form-grid" style={{ marginTop: 18 }} onSubmit={handleSignup}>
                 <Field label="Nom complet" name="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-                <Field label={effectiveRole === "client" && clientType === "particulier" ? "Société (optionnel)" : "Société"} name="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required={effectiveRole === "transporter" || (effectiveRole === "client" && clientType === "pro")} />
+                <Field label={effectiveRole === "client" && clientType === "particulier" ? "Société (optionnel)" : "Société"} name="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required={effectiveRole === "transporter" || effectiveRole === "broker" || (effectiveRole === "client" && clientType === "pro")} />
                 <Field label="Email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
                 <Field label="Mot de passe" name="password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" required />
                 <Field label="Téléphone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-                {effectiveRole === "client" && clientType === "pro" ? (
+                {effectiveRole === "broker" ? (
+                  <label className="field">
+                    <span>SIRET</span>
+                    <input type="text" name="siret" value={siret} inputMode="numeric" maxLength={17} placeholder="14 chiffres"
+                      aria-label="SIRET" onChange={(e) => setSiret(e.target.value)} />
+                    <small className="muted">Facultatif à l’inscription — il sera demandé avant votre première commission</small>
+                  </label>
+                ) : effectiveRole === "client" && clientType === "pro" ? (
                   <label className="field">
                     <span>SIREN</span>
                     <input type="text" name="siren" value={siren} inputMode="numeric" maxLength={11} placeholder="9 chiffres"
@@ -1530,7 +1605,8 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
                     <DocumentsLegaux
                       titre="À lire avant de créer votre compte"
                       links={conditionsLinks(
-                        effectiveRole === "transporter" ? ["cgu", "confidentialite", "conditions_transporteur"] : ["cgu", "confidentialite"],
+                        effectiveRole === "transporter" ? ["cgu", "confidentialite", "conditions_transporteur"]
+                          : effectiveRole === "broker" ? ["cgu", "confidentialite", "conditions_apporteur"] : ["cgu", "confidentialite"],
                         conditions.documents, conditions.version)}
                       onOpen={(url) => openExternal(url).catch(() => {})}
                     />
@@ -1541,14 +1617,15 @@ function AuthScreen({ onBack, claimInvite = null, repriseLien = null, modeInitia
                     <input type="checkbox" checked={conditionsCochees} onChange={(e) => setConditionsCochees(e.target.checked)} />
                     <ConditionsSentence
                       links={conditionsLinks(
-                        effectiveRole === "transporter" ? ["cgu", "confidentialite", "conditions_transporteur"] : ["cgu", "confidentialite"],
+                        effectiveRole === "transporter" ? ["cgu", "confidentialite", "conditions_transporteur"]
+                          : effectiveRole === "broker" ? ["cgu", "confidentialite", "conditions_apporteur"] : ["cgu", "confidentialite"],
                         conditions.documents, conditions.version)}
                       onOpen={(url) => openExternal(url).catch(() => {})}
                     />
                   </label>
                 )}
                 <button className="btn primary field-full" type="submit" disabled={loading || Boolean(conditions && !conditionsCochees)}>
-                  {loading ? "Création…" : effectiveRole === "client" ? "Créer mon compte client" : "Demander mon accès transporteur"}
+                  {loading ? "Création…" : effectiveRole === "client" ? "Créer mon compte client" : effectiveRole === "broker" ? "Créer mon compte apporteur" : "Demander mon accès transporteur"}
                 </button>
               </form>
             </>
@@ -1788,10 +1865,10 @@ function PasswordRecoveryScreen({ onDone }) {
 
 function PublicEntry({ pendingClaim, repriseLien = null, onMissionAccessComplete }) {
   const claimMode = Boolean(pendingClaim?.token || pendingClaim?.code);
-  const [view, setView] = useState(claimMode || repriseLien || lienComptePro() || codeDuLien(window.location.search) ? "auth" : "landing");
+  const [view, setView] = useState(claimMode || repriseLien || lienComptePro() || lienCompteApporteur() || jetonInvitationApporteur() || codeDuLien(window.location.search) ? "auth" : "landing");
   // Demande faite à l'instant sans compte : l'écran de compte la rappelle
   // (trajet, prix) et s'ouvre sur « Créer un compte » ou « Connexion ».
-  const [entree, setEntree] = useState(() => (lienComptePro() || codeDuLien(window.location.search) ? { mode: "signup" } : null));
+  const [entree, setEntree] = useState(() => (lienComptePro() || lienCompteApporteur() || jetonInvitationApporteur() || codeDuLien(window.location.search) ? { mode: "signup" } : null));
   const effectiveView = claimMode ? "auth" : view;
   const landing = (
     <PublicLanding
@@ -1910,7 +1987,7 @@ export default function App() {
   const accountIdPourConditions = account?.id;
   const accountRolePourConditions = account?.role;
   useEffect(() => {
-    if (!accountIdPourConditions || !["client", "transporter"].includes(accountRolePourConditions)) return undefined;
+    if (!accountIdPourConditions || !["client", "transporter", "broker"].includes(accountRolePourConditions)) return undefined;
     let vivant = true;
     // Le statut est rattaché au compte : après un changement de compte, celui
     // du compte précédent n'est jamais réutilisé.
@@ -2234,6 +2311,8 @@ export default function App() {
       else if (screen === "transporters") setAdminTab("transporters");
       // 179 : « Nouveau compte pro à valider » -> Admin › Clients pros.
       else if (screen === "clients_pros") setAdminTab("clientsPros");
+      // 184 : « Nouvel apporteur d'affaires » -> Admin › Apporteurs.
+      else if (screen === "apporteurs") setAdminTab("apporteurs");
       else if (screen === "paiement") setAdminTab("assigned");
       else if (screen === "notifications") setAdminTab("notifications");
       else if (screen === "legal") setAdminTab("legal");
@@ -2531,7 +2610,8 @@ export default function App() {
   useEffect(() => {
     if (account) {
       queueMicrotask(() => setMode(account.role === "admin" ? "admin" : account.role === "client" ? "client" : "transporter"));
-      loadAllData(account);
+      // 184 : l'espace apporteur charge ses propres données.
+      if (account.role !== "broker") loadAllData(account);
       loadNotifications(account);
       subscribeRealtime(account);
     }
@@ -2616,7 +2696,7 @@ export default function App() {
     refreshTimer.current = setTimeout(() => {
       refreshTimer.current = null;
       const acc = accountRef.current;
-      if (acc) loadAllData(acc, { silent: true });
+      if (acc && acc.role !== "broker") loadAllData(acc, { silent: true });
     }, delay);
   }
 
@@ -2742,6 +2822,7 @@ export default function App() {
       if (n.type === "frais") setAdminTab("frais");
       // 179 : « Nouveau compte pro à valider ».
       else if (n.pushScreen === "clients_pros") setAdminTab("clientsPros");
+      else if (n.pushScreen === "apporteurs") setAdminTab("apporteurs");
       else if (n.type === "new_request" || (!n.missionId && n.pushScreen === "offre")) setAdminTab("ondemand");
       else if (n.type === "new_application") setAdminTab("applications");
       else if (target?.status === "assigned") setAdminTab("assigned");
@@ -4751,6 +4832,8 @@ export default function App() {
             { key: "clients", label: "Clients", icon: "user" },
             // 147 : toutes les infos des clients professionnels.
             { key: "clientsPros", label: "Clients pros", icon: "users" },
+            // 184 : apporteurs d'affaires, carnets et rattachements.
+            { key: "apporteurs", label: "Apporteurs", icon: "users" },
             // 154 : parrainages et primes transporteurs à verser.
             { key: "parrainage", label: "Parrainage", icon: "users" },
             { key: "acquisition", label: "Acquisition", icon: "chart" },
@@ -4953,6 +5036,33 @@ export default function App() {
         onRefresh={(s) => setConditionsStatut({ ...s, accountId: account.id })}
         onSignOut={signOut}
       />
+    );
+  }
+
+  // 184 : espace apporteur d'affaires (carnet, invitations ; missions en 185).
+  if (account.role === "broker") {
+    return (
+      <main className="app-shell">
+        <header className="topbar">
+          <div className="topbar-title">
+            <MarqueSecoto balise="p" className="eyebrow" />
+            <h1>Espace apporteur</h1>
+          </div>
+          <div className="topbar-actions">
+            <NotificationBell
+              notifications={notifications}
+              unreadCount={unreadCount}
+              open={notifOpen}
+              setOpen={setNotifOpen}
+              onMarkAll={markAllNotificationsRead}
+              onOpenItem={openNotification}
+            />
+            <ThemeToggle />
+            <button className="btn ghost small" type="button" onClick={signOut}>Se déconnecter</button>
+          </div>
+        </header>
+        <EspaceApporteur />
+      </main>
     );
   }
 
@@ -5650,6 +5760,12 @@ export default function App() {
           {adminTab === "clientsPros" && (
             <section className="layout">
               <ClientsProsPanel />
+            </section>
+          )}
+
+          {adminTab === "apporteurs" && (
+            <section className="layout">
+              <ApporteursPanel />
             </section>
           )}
 

@@ -41,6 +41,8 @@ const ALLOWED_SCREENS = new Set([
   "offre", "suivi", "abonnement",
   // Migration 179 : Admin › Clients pros.
   "clients_pros",
+  // Migration 184 : carnet apporteur, Admin › Apporteurs.
+  "apporteur_carnet", "apporteurs",
 ]);
 let firebaseTokenCache = null;
 

@@ -1,4 +1,4 @@
-export const PUBLIC_SIGNUP_ROLES = Object.freeze(["client", "transporter"]);
+export const PUBLIC_SIGNUP_ROLES = Object.freeze(["client", "transporter", "broker"]);
 export const CLIENT_TYPES = Object.freeze(["particulier", "pro"]);
 export const TRANSPORTER_TYPE_VALUES = Object.freeze(["convoyeur", "vl", "pl"]);
 export const PAYMENT_METHODS = Object.freeze(["virement", "especes"]);
@@ -70,6 +70,14 @@ export function normalizePublicSignupMetadata(input = {}) {
     // 179 : SIREN facultatif d'un client pro (9 chiffres, espaces retirés).
     ...(role === "client" && clientType === "pro" && /^\d{9}$/.test(String(input.siren ?? "").replace(/\s+/g, ""))
       ? { siren: String(input.siren).replace(/\s+/g, "") }
+      : {}),
+    // 184 : SIRET facultatif d'un apporteur d'affaires (14 chiffres, espaces retirés).
+    ...(role === "broker" && /^\d{14}$/.test(String(input.siret ?? "").replace(/\s+/g, ""))
+      ? { siret: String(input.siret).replace(/\s+/g, "") }
+      : {}),
+    // 184 : transporteur invité par un apporteur (jeton du lien d'invitation).
+    ...(role === "transporter" && /^[0-9a-f]{64}$/.test(String(input.invitation_apporteur ?? ""))
+      ? { invitation_apporteur: String(input.invitation_apporteur) }
       : {}),
     ...(["web", "ios", "android"].includes(input.terms_platform)
       ? { terms_platform: input.terms_platform }

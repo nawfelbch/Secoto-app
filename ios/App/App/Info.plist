@@ -77,6 +77,8 @@
 	<true/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSContactsUsageDescription</key>
+	<string>Apporteurs d’affaires : SECOTO ouvre vos contacts pour que vous choisissiez, un par un, les transporteurs à ajouter à votre carnet. Aucun autre contact n’est lu ni envoyé.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>SECOTO utilise l'appareil photo pour vos états des lieux et justificatifs.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
