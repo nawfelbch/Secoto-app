@@ -13,7 +13,7 @@ import {
   carteDemandeePlusTard, envoyerSansCarte,
 } from "../lib/onDemand";
 import { memoriserOffre } from "../lib/offres";
-import { ChoixReglement, GarantiePaiement, ReglementLivraison } from "./ReglementArrivee";
+import { ChoixReglement, GarantiePaiement, ReglementLivraison, VirementAuChargement } from "./ReglementArrivee";
 import { mesEmpreintes } from "../lib/empreinte";
 import ContactsSurPlace from "./ContactsSurPlace";
 import ChatMission from "./ChatMission";
@@ -161,6 +161,8 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
                   try { await payNow(order.payment_id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
                 }} />
               )}
+              {/* 182 : virement direct — IBAN du transporteur dès le chargement. */}
+              {isReglementArrivee(order) && order.status === "picked_up" && <VirementAuChargement order={order} />}
               {isReglementArrivee(order) && order.status === "delivered" && (
                 <ReglementLivraison order={order} busy={busyId === order.id} onPayer={async () => {
                   setBusyId(order.id);

@@ -65,6 +65,36 @@ export function ChoixReglement({ order, onChange, disabled = false }) {
   );
 }
 
+function CoordonneesVirement({ virement, montantCents }) {
+  return (
+    <dl className="od-virement">
+      {virement.transporteur && <div><dt>Bénéficiaire</dt><dd>Le transporteur de votre véhicule</dd></div>}
+      <div><dt>Titulaire</dt><dd>{virement.titulaire}</dd></div>
+      <div><dt>IBAN</dt><dd><code>{virement.iban}</code></dd></div>
+      {virement.bic && <div><dt>BIC</dt><dd><code>{virement.bic}</code></dd></div>}
+      {montantCents != null && <div><dt>Montant</dt><dd>{formatCents(montantCents)}</dd></div>}
+      <div><dt>Référence</dt><dd><code>{virement.reference}</code></dd></div>
+    </dl>
+  );
+}
+
+// 182 : virement direct au transporteur — coordonnées affichées dès le
+// chargement du véhicule, pour que le client prépare son virement à l'avance.
+export function VirementAuChargement({ order }) {
+  const virement = order?.virement;
+  if (!virement || order.status !== "picked_up") return null;
+  const montant = order.client_price_cents ?? order.collect_cents;
+  return (
+    <div className="alert od-reglement-livraison" role="status">
+      <p>
+        <strong>Votre véhicule est chargé.</strong> Préparez dès maintenant votre virement de {formatCents(montant)} au transporteur,
+        à effectuer <strong>une fois votre véhicule livré</strong>. Rien n’est prélevé sur votre carte tant que le transporteur confirme votre virement.
+      </p>
+      <CoordonneesVirement virement={virement} montantCents={montant} />
+    </div>
+  );
+}
+
 // Mes commandes : ce qu'il reste à faire une fois le véhicule livré.
 export function ReglementLivraison({ order, busy = false, onPayer }) {
   const texte = reglementLivraisonTexte(order);
@@ -73,15 +103,7 @@ export function ReglementLivraison({ order, busy = false, onPayer }) {
   return (
     <div className={`alert${order.reglement_a_payer ? "" : " success"} od-reglement-livraison`} role="status">
       <p>{texte}</p>
-      {virement && (
-        <dl className="od-virement">
-          {virement.transporteur && <div><dt>Bénéficiaire</dt><dd>Le transporteur de votre véhicule</dd></div>}
-          <div><dt>Titulaire</dt><dd>{virement.titulaire}</dd></div>
-          <div><dt>IBAN</dt><dd><code>{virement.iban}</code></dd></div>
-          {virement.bic && <div><dt>BIC</dt><dd><code>{virement.bic}</code></dd></div>}
-          <div><dt>Référence</dt><dd><code>{virement.reference}</code></dd></div>
-        </dl>
-      )}
+      {virement && <CoordonneesVirement virement={virement} />}
       {order.reglement_a_payer && (
         <div className="actions-row">
           <button className="btn primary small" type="button" disabled={busy} onClick={onPayer}>
