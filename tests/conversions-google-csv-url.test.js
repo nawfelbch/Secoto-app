@@ -14,3 +14,8 @@ test("/conversions-google.csv sert la fonction conversions-google", () => {
 test("la règle .csv passe avant la page de l'application", () => {
   assert.ok(toml.indexOf('from = "/conversions-google.csv"') < toml.indexOf('from = "/*"'));
 });
+
+test("une adresse par action : /conversions-google/<nom>.csv sert le même fichier", () => {
+  assert.match(toml, /from = "\/conversions-google\/\*"\s+to = "\/\.netlify\/functions\/conversions-google"\s+status = 200\s+force = true/);
+  assert.ok(toml.indexOf('from = "/conversions-google/*"') < toml.indexOf('from = "/*"'));
+});

@@ -71,6 +71,15 @@
   status = 200
   force = true
 
+# Google Ads refuse deux connexions sur la même adresse : une adresse par
+# action (ex. /conversions-google/commande_payee.csv). Toutes servent le même
+# fichier ; chaque connexion garde son filtre Conversion_Name.
+[[redirects]]
+  from = "/conversions-google/*"
+  to = "/.netlify/functions/conversions-google"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
