@@ -49,6 +49,16 @@ export function jetonInvitation(search) {
 
 // Contact du téléphone (plugin Contacts) -> ligne de carnet. Rien n'est
 // importé sans un choix explicite de l'apporteur.
+// 186 : lien « ne plus recevoir d'invitations » de l'e-mail.
+export function jetonDesinscription(search) {
+  try {
+    const t = new URLSearchParams(search || "").get("desinscription_invitation") || "";
+    return /^[0-9a-f]{64}$/.test(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
 export function contactVersCarnet(contact, transportType = "plateau_vl") {
   if (!contact) return null;
   const n = contact.name || {};
@@ -100,6 +110,7 @@ export const apporteurApi = {
   retirer: (sb, id) => rpc(sb, "secoto_apporteur_retirer", { p_id: id }),
   inviter: (sb, id, canal) => rpc(sb, "secoto_apporteur_inviter", { p_id: id, p_canal: canal }),
   invitation: (sb, token) => rpc(sb, "secoto_invitation_apporteur", { p_token: token }),
+  refuserInvitations: (sb, token) => rpc(sb, "secoto_invitation_refuser", { p_token: token }),
   adminListe: (sb) => rpc(sb, "secoto_admin_apporteurs"),
   adminMaj: (sb, id, patch) => rpc(sb, "secoto_admin_apporteur_maj", { p_id: id, p_patch: patch }),
   adminReglages: (sb, patch) => rpc(sb, "secoto_admin_apporteurs_reglages", { p_patch: patch }),
