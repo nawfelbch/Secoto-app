@@ -1,7 +1,7 @@
 // SECOTO 097 puis 123 — Immatriculation de SECOTO.
 // 16/10/2026 (097) : numéro retiré partout, mention « Immatriculation en cours
 // de mise à jour ». 30/10/2026 (123) : Kbis de nouveau valide — le SIRET
-// 951 857 531 00028 (RCS Nanterre) revient sur tous les supports.
+// 951 857 531 00051 (RCS Nanterre) revient sur tous les supports.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -28,7 +28,7 @@ test("123 : plus aucune mention provisoire sur les supports", () => {
 
 test("123 : le SIRET et le RCS figurent sur les documents et pages légales", () => {
   for (const f of SUPPORTS) {
-    assert.match(readFileSync(join(RACINE, f), "utf8"), /SIRET 951 857 531 00028 · RCS Nanterre/, f);
+    assert.match(readFileSync(join(RACINE, f), "utf8"), /SIRET 951 857 531 00051 · RCS Nanterre/, f);
   }
 });
 

@@ -140,7 +140,7 @@ export default function LegalNoticesPanel({ role }) {
       <div className="card-section">
         <h3>Éditeur</h3>
         <p>
-          SECOTO — micro-entrepreneur · SIRET 951 857 531 00028 · RCS Nanterre · code APE 8299Z.
+          SECOTO — micro-entrepreneur · SIRET 951 857 531 00051 · RCS Nanterre · code APE 8299Z.
           <br />
           TVA non applicable, article 293 B du CGI.
           <br />

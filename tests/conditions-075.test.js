@@ -87,7 +87,7 @@ test("les pages légales suivent la charte SECOTO, sans mention de brouillon", (
     const html = lire(f);
     assert.match(html, /\/legal\/legal\.css/, `${f}: feuille de style SECOTO absente`);
     // 123 : Kbis de nouveau valide — le SIRET remplace la mention provisoire.
-    assert.match(html, /SIRET 951 857 531 00028/, `${f}: identification de l'éditeur absente`);
+    assert.match(html, /SIRET 951 857 531 00051/, `${f}: identification de l'éditeur absente`);
     assert.doesNotMatch(html, /[Ii]mmatriculation en cours de mise à jour/, `${f}: mention provisoire encore affichée`);
     assert.match(html, /APE 8299Z/, `${f}: code APE absent`);
     assert.doesNotMatch(html, /PROJET|à valider|\[À/i, `${f}: mention de brouillon visible`);
