@@ -8,6 +8,7 @@ export const DOCUMENT_LABELS = Object.freeze({
   cgu: "les conditions générales",
   confidentialite: "la politique de confidentialité",
   conditions_transporteur: "les conditions transporteur",
+  conditions_apporteur: "les conditions apporteur d’affaires",
 });
 
 /** Titres complets, pour les boutons « Lire ». */
@@ -15,6 +16,7 @@ export const DOCUMENT_TITLES = Object.freeze({
   cgu: "Conditions générales d’utilisation",
   confidentialite: "Politique de confidentialité",
   conditions_transporteur: "Conditions transporteur",
+  conditions_apporteur: "Conditions apporteur d’affaires",
 });
 
 export const PRIVACY_PATH = "/politique-confidentialite.html";

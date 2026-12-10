@@ -26,6 +26,9 @@ export const ALLOWED_APP_SCREENS = Object.freeze([
   "abonnement",
   // Migration 179 : notification admin « Nouveau compte pro à valider ».
   "clients_pros",
+  // Migration 184 : carnet apporteur, Admin › Apporteurs.
+  "apporteur_carnet",
+  "apporteurs",
 ]);
 
 // 2.3.6 — Retour de Klarna, Satispay… vers la feuille de paiement Stripe de

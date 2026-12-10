@@ -15,7 +15,7 @@ import {
 } from "../src/lib/domainPolicy.js";
 
 test("seuls client et transporteur sont des rôles d'inscription publique", () => {
-  assert.deepEqual(PUBLIC_SIGNUP_ROLES, ["client", "transporter"]);
+  assert.deepEqual(PUBLIC_SIGNUP_ROLES, ["client", "transporter", "broker"]);
   assert.equal(isPublicSignupRole("client"), true);
   assert.equal(isPublicSignupRole("transporter"), true);
   assert.equal(isPublicSignupRole("admin"), false);
