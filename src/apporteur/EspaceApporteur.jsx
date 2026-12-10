@@ -5,8 +5,7 @@ import { humanizeError } from "../lib/humanError";
 import { estNatif } from "../lib/consentement";
 import {
   TYPES_TRANSPORT, apporteurApi, contactVersCarnet, libelleType, peutInviter,
-  resumeAjout, siretValideOuVide, statutCarnet,
-} from "../lib/apporteur";
+  resumeAjout, siretValideOuVide, statutCarnet, mobileFrancais } from "../lib/apporteur";
 
 // ============================================================================
 // SECOTO 184 — Espace apporteur d'affaires (étape 1) : carnet de
@@ -167,7 +166,7 @@ function LigneCarnet({ c, onChange, onMessage }) {
           <button className="btn small primary" type="button" disabled={Boolean(busy)} onClick={() => inviter("partage")}>
             {busy === "partage" ? "…" : "Inviter depuis mon téléphone"}
           </button>
-          {c.phone && (
+          {mobileFrancais(c.phone) && (
             <button className="btn small ghost" type="button" disabled={Boolean(busy) || !invitable} onClick={() => inviter("sms")}>
               {busy === "sms" ? "…" : "SMS SECOTO"}
             </button>
@@ -250,6 +249,10 @@ export default function EspaceApporteur() {
       <div className="panel panel-full">
         <h2>Espace apporteur d'affaires</h2>
         {profil?.suspendu && <p className="alert error">Votre compte apporteur est suspendu. Contactez SECOTO.</p>}
+        {/* 185 : SMS et e-mails SECOTO ouverts après validation par l'admin. */}
+        {profil && !profil.suspendu && !profil.valide && (
+          <p className="alert">Votre compte est en cours de validation par l’Équipe SECOTO. En attendant, invitez vos transporteurs avec « Inviter depuis mon téléphone ».</p>
+        )}
         {profil && (
           <div className="apporteur-chiffres">
             <div><strong>{profil.carnet}</strong><span>dans le carnet</span></div>

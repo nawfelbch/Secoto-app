@@ -30,6 +30,14 @@ export function siretValideOuVide(v) {
   return String(v ?? "").trim() === "" || siretPropre(v) !== null;
 }
 
+// 185 : SMS SECOTO seulement vers un mobile français (06 / 07), comme
+// secoto_private.mobile_fr côté base (pas de numéros surtaxés ni étrangers).
+export function mobileFrancais(tel) {
+  const v = String(tel ?? "").replace(/[\s.\-()/]/g, "");
+  const n = /^0[67]\d{8}$/.test(v) ? `+33${v.slice(1)}` : /^0033[67]\d{8}$/.test(v) ? `+${v.slice(2)}` : v;
+  return /^\+33[67]\d{8}$/.test(n) ? n : null;
+}
+
 export function jetonInvitation(search) {
   try {
     const t = new URLSearchParams(search || "").get("invitation_apporteur") || "";

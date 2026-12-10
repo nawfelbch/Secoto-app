@@ -451,3 +451,19 @@ Site : `secoto_bareme_public().convoyage.prise_en_charge`, repris par `prix.js` 
   versement SECOTO annulé + marge due (`commissions_dues`, règles de la 100) ; pas reçu → carte
   du client prélevée 24 h après. Aucun prélèvement avant (`secoto_reglements_a_debiter`).
 - Sans IBAN transporteur à la livraison : virement à SECOTO, comme avant.
+
+### 185 — Apporteurs : correctifs de sécurité de la 184 (11/12/2026)
+Audit avec tests d'attaque (`tests/db/apporteurs-securite-185.dbtest.mjs`). La numérotation
+de l'étape 2 apporteurs (missions) passe donc à **186**, le paiement à **187**.
+- Invitations : journal `secoto_private.broker_invitations` (jamais effacé avec le carnet) ;
+  3 par destinataire au total et 1 par 24 h **tous apporteurs confondus**, 50/jour par
+  apporteur (`invitations_jour_max`), verrous contre les appels simultanés.
+- SMS SECOTO seulement vers un **mobile français** (06/07) ; sinon « Inviter depuis mon téléphone ».
+- SMS / e-mails SECOTO seulement pour un apporteur **validé par l'admin**
+  (`broker_profiles.valide_at`, bouton « Valider » dans Admin › Apporteurs).
+- Nom de l'apporteur / du contact nettoyé dans les textes SECOTO (`nom_sur` : pas de lien, 40 car.).
+- Rattachement : SIREN du lien = celui déclaré par le transporteur (jamais le SIRET tapé par
+  l'apporteur) ; extension à un autre compte par SIREN seulement si l'IBAN du compte rattaché
+  est vérifié ; SIREN déjà connu avant le lien → lien annulé ; pas d'auto-rattachement ;
+  apporteur suspendu → plus de rattachement.
+- `secoto_accept_terms` accepte le rôle broker (sinon bloqué à chaque nouvelle version).
