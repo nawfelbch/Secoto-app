@@ -3393,7 +3393,7 @@ export default function App() {
     if (!stage) return;
     try {
       await runLocked(`mission:stage:${missionId}`, async () => {
-        const { error } = await supabase.rpc("secoto_admin_set_mission_stage", {
+        const { data, error } = await supabase.rpc("secoto_admin_set_mission_stage", {
           p_mission_id: missionId,
           p_status: stage.status,
           p_progress_status: stage.progressStatus,
@@ -3401,7 +3401,10 @@ export default function App() {
         });
         if (error) throw error;
         await loadAllData(account);
-        setNotice(`Étape mise à jour : ${stage.label}.`);
+        // 183 : « Publiée » libère la course (transporteur retiré, renvoyée à tous).
+        setNotice(data?.commande_remise_en_recherche
+          ? "Course remise en recherche : transporteur retiré, elle est proposée à tous les transporteurs (À la demande › Commandes)."
+          : `Étape mise à jour : ${stage.label}.`);
       });
     } catch (err) { setError(humanizeError(err, "Erreur lors du changement d’étape.")); }
   }
