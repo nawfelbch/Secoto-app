@@ -1930,6 +1930,7 @@ export default function App() {
   // Candidature dont le panneau d'attribution (tarif + marge) est ouvert.
   const [openAssignApplicationId, setOpenAssignApplicationId] = useState(null);
   const [transporterTab, setTransporterTab] = useState("available");
+  const [ongletApporteur, setOngletApporteur] = useState("carnet");
   // Entreprise de transport du compte, s'il en a une. Sert a ne jamais
   // proposer a un employe une action que la base lui refusera.
   const [entreprise, setEntreprise] = useState(null);
@@ -2610,8 +2611,8 @@ export default function App() {
   useEffect(() => {
     if (account) {
       queueMicrotask(() => setMode(account.role === "admin" ? "admin" : account.role === "client" ? "client" : "transporter"));
-      // 184 : l'espace apporteur charge ses propres données.
-      if (account.role !== "broker") loadAllData(account);
+      // 184 : l'espace apporteur charge ses propres données ; 188 : plus ses missions attribuées.
+      loadAllData(account);
       loadNotifications(account);
       subscribeRealtime(account);
     }
@@ -2696,7 +2697,7 @@ export default function App() {
     refreshTimer.current = setTimeout(() => {
       refreshTimer.current = null;
       const acc = accountRef.current;
-      if (acc && acc.role !== "broker") loadAllData(acc, { silent: true });
+      if (acc) loadAllData(acc, { silent: true });
     }, delay);
   }
 
@@ -3145,6 +3146,21 @@ export default function App() {
         setDocuments(signedDocuments);
         setTrackingEvents((trackingEventsResult.data || []).map(trackingEventFromDb));
         setTrackingPhotos(signedPhotos);
+      } else if (currentAccount.role === "broker") {
+        // 188 : un apporteur voit et fait avancer les missions qui lui sont
+        // attribuées (son transporteur lui transmet photos et états des lieux).
+        const [missionsResult, trackingEventsResult, trackingPhotosResult] = await Promise.all([
+          supabase.from("secoto_missions_transporter_v2").select(MISSION_TRANSPORTER_COLUMNS_119).order("created_at", { ascending: false }).limit(DATA_PAGE_SIZE)
+            .then((r) => sansColonne119(r, () => supabase.from("secoto_missions_transporter_v2").select(MISSION_TRANSPORTER_COLUMNS).order("created_at", { ascending: false }).limit(DATA_PAGE_SIZE))),
+          fetchTrackingEvents(),
+          supabase.from("mission_tracking_photos").select(TRACKING_PHOTO_COLUMNS).order("created_at", { ascending: false }).limit(DATA_PAGE_SIZE),
+        ]);
+        for (const r of [missionsResult, trackingEventsResult, trackingPhotosResult]) { if (r.error) throw r.error; }
+        if (!isCurrentLoad()) return;
+        setMissions((missionsResult.data || []).map(missionFromDb));
+        setTrackingEvents((trackingEventsResult.data || []).map(trackingEventFromDb));
+        setTrackingPhotos((trackingPhotosResult.data || []).map(trackingPhotoFromDb));
+        setPublicMissions([]); setRequests([]); setApplications([]); setTransporters([]); setDocuments([]);
       } else if (currentAccount.role === "client") {
         const [missionsResult, trackingEventsResult, trackingPhotosResult] = await Promise.all([
           // 084 : coordonnées du transporteur. Si la base n'a pas encore la
@@ -5061,7 +5077,57 @@ export default function App() {
             <button className="btn ghost small" type="button" onClick={signOut}>Se déconnecter</button>
           </div>
         </header>
-        <EspaceApporteur />
+        {/* 188 : missions attribuées à l'apporteur (photos et états des lieux transmis par son transporteur). */}
+        <div className="actions-row" role="tablist" aria-label="Espace apporteur">
+          <button type="button" role="tab" aria-selected={ongletApporteur === "carnet"}
+            className={`btn small ${ongletApporteur === "carnet" ? "primary" : "ghost"}`}
+            onClick={() => setOngletApporteur("carnet")}>
+            Mon carnet
+          </button>
+          <button type="button" role="tab" aria-selected={ongletApporteur === "missions"}
+            className={`btn small ${ongletApporteur === "missions" ? "primary" : "ghost"}`}
+            onClick={() => setOngletApporteur("missions")}>
+            Mes missions{assignedToCurrentTransporter.length ? ` (${assignedToCurrentTransporter.length})` : ""}
+          </button>
+        </div>
+        {error && <div className="alert error">{error}</div>}
+        {notice && <div className="alert success">{notice}</div>}
+        {ongletApporteur === "carnet" ? <EspaceApporteur /> : (() => {
+          const enCours = assignedToCurrentTransporter.filter((m) => !isMissionDeliveryValidated(m));
+          const livrees = assignedToCurrentTransporter.filter((m) => isMissionDeliveryValidated(m));
+          return (
+            <section className="layout">
+              <div className="panel panel-full">
+                <h2>Mes missions</h2>
+                <p className="muted">Missions qui vous sont attribuées : validez l'enlèvement et la livraison avec les photos et l'état des lieux transmis par votre transporteur.</p>
+                {loading && <p className="muted">Chargement…</p>}
+                {!loading && assignedToCurrentTransporter.length === 0 && <p className="muted">Aucune mission attribuée.</p>}
+                <div className="cards">
+                  {enCours.map((mission) => (
+                    <article id={`mission-${mission.id}`} className={`mission-card${focusMissionId === mission.id ? " is-focused" : ""}`} key={mission.id}>
+                      <div className="card-top">
+                        <span className="badge">{mission.publicRef}</span>
+                        <span className={`status status-${mission.status}`}>{labelStatus(mission.status)}</span>
+                        {mission.paymentMethod === "especes" && <span className="od-pill is-warn">💶 Espèces</span>}
+                      </div>
+                      <h3>{mission.fromCity || "Départ"} → {mission.toCity || "Arrivée"}</h3>
+                      <PublicMissionInfo mission={mission} />
+                      <PrivateMissionInfo mission={mission} pricingView="transporter" relation={Boolean(flags.mise_en_relation_v2)} />
+                      {renderTrackingTimeline(mission)}
+                      {renderFieldActions(mission)}
+                    </article>
+                  ))}
+                </div>
+                {livrees.length > 0 && (
+                  <div className="applications-box">
+                    <h4>Missions livrées / archives</h4>
+                    <div className="cards">{livrees.map((mission) => renderCompactDeliveredMissionCard(mission))}</div>
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })()}
       </main>
     );
   }

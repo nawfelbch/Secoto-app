@@ -96,7 +96,8 @@ test("184 : branchement dans l'application", () => {
   const app = lire("src/App.jsx");
   assert.match(app, /if \(account\.role === "broker"\) \{/);
   assert.match(app, /<EspaceApporteur \/>/);
-  assert.match(app, /if \(account\.role !== "broker"\) loadAllData\(account\);/);
+  // 188 : l'apporteur charge aussi ses données (missions attribuées).
+  assert.match(app, /\/\/ 184 : l'espace apporteur charge ses propres données ; 188 : plus ses missions attribuées\.\n      loadAllData\(account\);/);
   assert.match(app, /\{ key: "apporteurs", label: "Apporteurs", icon: "users" \}/);
   assert.match(app, /screen === "apporteurs"\) setAdminTab\("apporteurs"\)/);
   // La tuile n'est proposée que par le lien ?compte=apporteur tant que 185/186 ne sont pas en ligne.
