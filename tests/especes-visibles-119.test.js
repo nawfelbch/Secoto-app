@@ -39,7 +39,7 @@ test("119 : la vue transporteur expose le total seulement en espèces, sans touc
 test("119 : l'app relit sans la colonne si la migration n'est pas encore passée", () => {
   assert.match(app, /MISSION_TRANSPORTER_COLUMNS_119 = `\$\{MISSION_TRANSPORTER_COLUMNS\},especes_a_encaisser`/);
   assert.match(app, /\/especes_a_encaisser\/\.test\(r\.error\.message/);
-  assert.equal((app.match(/sansColonne119\(/g) || []).length, 2); // liste + mission seule (file hors ligne)
+  assert.equal((app.match(/sansColonne119\(/g) || []).length, 3); // liste + mission seule (file hors ligne) + missions de l'apporteur (188)
 });
 
 test("119 : affichage côté transporteur (mission, offre, liste)", () => {
