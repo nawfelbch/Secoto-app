@@ -1974,6 +1974,8 @@ export default function App() {
   const [rechercheMission, setRechercheMission] = useState("");
   // 103 : compteurs de la boîte « À traiter » et sous-onglet « À la demande » à ouvrir.
   const [aTraiter, setATraiter] = useState(null);
+  // 189 : commandes en ligne encore en recherche de transporteur, listées avec les missions publiées.
+  const [commandesEnRecherche, setCommandesEnRecherche] = useState([]);
   const [ongletDemande, setOngletDemande] = useState({ tab: "orders", n: 0 });
   // Migration 024 : missions qui n'avanceront pas seules (vue admin dediee).
   const [adminAlerts, setAdminAlerts] = useState([]);
@@ -3048,12 +3050,12 @@ export default function App() {
 
   const adminStats = useMemo(() => ({
     total: missions.length,
-    published: publishedMissions.length,
+    published: publishedMissions.length + commandesEnRecherche.length,
     assigned: activeAssignedMissions.length,
     completed: completedOrDeliveredMissions.length,
     pendingRequests: pendingRequests.length,
     pendingApplications: pendingApplications.length,
-  }), [missions.length, publishedMissions.length, activeAssignedMissions.length, completedOrDeliveredMissions.length, pendingRequests.length, pendingApplications.length]);
+  }), [missions.length, publishedMissions.length, commandesEnRecherche.length, activeAssignedMissions.length, completedOrDeliveredMissions.length, pendingRequests.length, pendingApplications.length]);
 
   /* ---------- Data loading ---------- */
   // Les documents ne sont plus signes au chargement : une URL signee par
@@ -3117,6 +3119,9 @@ export default function App() {
           .select("*")
           .limit(DATA_PAGE_SIZE);
         adminOD.aTraiter().then(setATraiter).catch(() => setATraiter(null));
+        adminOD.orders("searching_partner")
+          .then((rows) => setCommandesEnRecherche(Array.isArray(rows) ? rows : []))
+          .catch(() => setCommandesEnRecherche([]));
         setAdminAlerts(
           alertsResult?.error
             ? []
@@ -4834,7 +4839,7 @@ export default function App() {
             // 103 : tout ce qui arrive des clients est dans « À la demande ».
             { key: "ondemand", label: "À la demande", icon: "inbox", count: (aTraiter?.devis_a_chiffrer || 0) + (aTraiter?.commandes_sans_transporteur || 0) || undefined },
             { key: "create", label: "Créer une mission", icon: "plus" },
-            { key: "published", label: "Publiées", icon: "megaphone", count: publishedMissions.length },
+            { key: "published", label: "Publiées", icon: "megaphone", count: publishedMissions.length + commandesEnRecherche.length },
             { key: "assigned", label: "Attribuées", icon: "truck", count: activeAssignedMissions.length },
             { key: "completed", label: "Terminées", icon: "check", count: completedOrDeliveredMissions.length },
           ] },
@@ -5643,7 +5648,39 @@ export default function App() {
               <div className="panel panel-full">
                 <h2>Missions publiées</h2>
                 {rechercheMissionChamp}
-                {publishedMissions.length === 0 && <p className="muted">Aucune mission publiée.</p>}
+                {commandesEnRecherche.length > 0 && (
+                  <div className="applications-box">
+                    <h4>Commandes en ligne en recherche de transporteur ({commandesEnRecherche.length})</h4>
+                    <div className="cards">
+                      {commandesEnRecherche.map((c) => (
+                        <article className="mission-card" key={c.id}>
+                          <div className="card-top">
+                            <span className="badge">{c.public_ref}</span>
+                            <span className="status status-published">
+                              {c.garantie_demandee_at && c.payment_status !== "requires_capture" && c.payment_status !== "paid" ? "Paiement à garantir par le client" : "Recherche de transporteur"}
+                            </span>
+                          </div>
+                          <h3>{c.pickup?.city || "Départ"} → {c.delivery?.city || "Arrivée"}</h3>
+                          <p className="muted">
+                            {c.mode === "convoyage" ? "Convoyage" : "Plateau"}
+                            {c.vehicle?.model ? ` · ${c.vehicle.model}` : ""}
+                            {c.pickup_at ? ` · enlèvement dès le ${new Date(c.pickup_at).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" })}` : ""}
+                            {c.client_name ? ` · ${c.client_name}` : ""}
+                          </p>
+                          <p>
+                            Prix client <strong>{formatCents(c.client_price_cents)}</strong>
+                            {c.partner_pay_cents != null ? ` · part transporteur ${formatCents(c.partner_pay_cents)}` : ""}
+                            {c.offers ? ` · ${c.offers.sent || 0} propositions en cours` : ""}
+                          </p>
+                          <div className="actions-row">
+                            <button className="btn ghost small" type="button" onClick={() => setAdminTab("ondemand")}>Ouvrir dans « À la demande »</button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {publishedMissions.length === 0 && commandesEnRecherche.length === 0 && <p className="muted">Aucune mission publiée.</p>}
                 <div className="cards">{filtrerMissions(publishedMissions).map((mission) => renderMissionCard(mission, { showPrivate: true, showApplications: true, canDelete: true }))}</div>
               </div>
             </section>
