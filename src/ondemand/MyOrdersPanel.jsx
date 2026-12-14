@@ -26,7 +26,8 @@ function resteFenetre(fin) {
   const h = Math.round(ms / 3600000);
   return h < 48 ? `il reste environ ${Math.max(h, 1)} h` : `il reste environ ${Math.round(h / 24)} jours`;
 }
-import { payNow } from "../lib/payments";
+import { acceptPaymentWaiver, fetchPayment, payNow } from "../lib/payments";
+import RenonciationRetractation from "./RenonciationRetractation";
 
 export default function MyOrdersPanel({ flags, focusOrderId = null, focusMissionId = null }) {
   const [orders, setOrders] = useState(null);
@@ -36,6 +37,10 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
   const [tracking, setTracking] = useState(null);
   const [bookingQuote, setBookingQuote] = useState(null);
   const [empreintes, setEmpreintes] = useState({});
+  // 190 : garantie « carte plus tard » — case de rétractation et erreur affichées
+  // sous le bouton (l'erreur du haut était effacée par le rechargement).
+  const [renonciations, setRenonciations] = useState({});
+  const [erreursGarantie, setErreursGarantie] = useState({});
 
   const load = useCallback(async () => {
     try {
@@ -144,12 +149,30 @@ export default function MyOrdersPanel({ flags, focusOrderId = null, focusMission
                 <div className="alert od-dispo-garantir" role="alert">
                   <strong>Un {order.mode === "convoyage" ? "convoyeur" : "transporteur"} validé par SECOTO est disponible.</strong>{" "}
                   Garantissez votre paiement pour confirmer votre transport : le montant est réservé sur votre carte, débité seulement une fois votre véhicule livré.
+                  <RenonciationRetractation
+                    checked={renonciations[order.id] === true}
+                    onChange={(v) => setRenonciations((m) => ({ ...m, [order.id]: v }))}
+                    arrivee
+                  />
                   <div className="actions-row">
                     <button className="btn primary small" type="button" disabled={busyId === order.id} onClick={async () => {
                       setBusyId(order.id);
-                      try { await payNow(order.payment_id); } catch (e) { setError(humanizeError(e)); } finally { setBusyId(null); load(); }
-                    }}>Garantir mon paiement</button>
+                      setErreursGarantie((m) => ({ ...m, [order.id]: "" }));
+                      try {
+                        const paiement = await fetchPayment(order.payment_id);
+                        if (paiement.waiverRequired && !paiement.waiverAccepted) {
+                          if (renonciations[order.id] !== true) {
+                            throw new Error("Cochez la case ci-dessus pour que nous organisions votre transport, puis appuyez de nouveau sur « Garantir mon paiement ».");
+                          }
+                          await acceptPaymentWaiver(order.payment_id);
+                        }
+                        await payNow(order.payment_id);
+                      } catch (e) {
+                        setErreursGarantie((m) => ({ ...m, [order.id]: humanizeError(e) }));
+                      } finally { setBusyId(null); load(); }
+                    }}>{busyId === order.id ? "Ouverture du paiement…" : "Garantir mon paiement"}</button>
                   </div>
+                  {erreursGarantie[order.id] && <div className="alert error" style={{ marginTop: 8 }}>{erreursGarantie[order.id]}</div>}
                 </div>
               ) : (
                 <p className="muted">Aucune carte demandée pour l’instant : vous êtes prévenu dès qu’un transporteur est disponible.</p>
