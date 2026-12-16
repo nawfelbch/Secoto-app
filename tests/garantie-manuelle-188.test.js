@@ -57,3 +57,9 @@ test("188 : garantie tombée -> chargement bloqué, alertes, e-mail urgent au cl
 test("188 : le livrable est identique à la migration", () => {
   assert.equal(livrable, sql);
 });
+
+test("188 : course annulée sans paiement -> versement transporteur annulé", () => {
+  assert.match(sql, /create trigger trg_payout_course_annulee after update of status on public\.transport_orders/);
+  assert.match(sql, /create trigger trg_payout_course_annulee_ins before insert or update of status on public\.partner_payouts/);
+  assert.match(sql, /x\.status in \('to_pay', 'failed'\)/);
+});

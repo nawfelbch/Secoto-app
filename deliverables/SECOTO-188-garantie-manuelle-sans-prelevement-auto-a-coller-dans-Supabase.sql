@@ -175,3 +175,32 @@ end $f$;
 drop trigger if exists trg_notif_garantie_mail on public.notifications;
 create trigger trg_notif_garantie_mail after insert on public.notifications
 for each row execute function secoto_private.trg_notif_garantie_mail();
+
+-- 7. Course annulée sans paiement du client : aucun versement dû au transporteur.
+--    (Un paiement encaissé, par ex. des frais d'annulation, garde son versement.)
+create or replace function secoto_private.trg_payout_course_annulee() returns trigger
+language plpgsql security definer set search_path to '' as $f$
+begin
+  if tg_table_name = 'transport_orders' then
+    if new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+      update public.partner_payouts x set status = 'cancelled'
+       where x.order_id = new.id and x.status in ('to_pay', 'failed')
+         and not exists (select 1 from public.payments p where p.id = new.payment_id and p.status = 'paid');
+    end if;
+  elsif tg_table_name = 'partner_payouts' then
+    if new.status in ('to_pay', 'failed') and exists (
+         select 1 from public.transport_orders o
+          left join public.payments p on p.id = o.payment_id
+          where o.id = new.order_id and o.status = 'cancelled' and coalesce(p.status, '') <> 'paid') then
+      new.status := 'cancelled';
+    end if;
+  end if;
+  return new;
+end $f$;
+
+drop trigger if exists trg_payout_course_annulee on public.transport_orders;
+create trigger trg_payout_course_annulee after update of status on public.transport_orders
+for each row execute function secoto_private.trg_payout_course_annulee();
+drop trigger if exists trg_payout_course_annulee_ins on public.partner_payouts;
+create trigger trg_payout_course_annulee_ins before insert or update of status on public.partner_payouts
+for each row execute function secoto_private.trg_payout_course_annulee();
