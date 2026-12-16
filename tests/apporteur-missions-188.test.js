@@ -21,7 +21,7 @@ test("188 : les données de l'apporteur ne sont plus ignorées au chargement", (
 });
 
 test("188 : l'espace apporteur propose l'onglet « Mes missions » avec étapes et photos", () => {
-  const debut = app.indexOf('if (account.role === "broker") {\n    return (');
+  const debut = app.indexOf('if (account.role === "broker" || vueApporteurTransporteur) {\n    return (');  // 189
   assert.ok(debut > 0);
   const bloc = app.slice(debut, app.indexOf("const isAdmin = account.role === \"admin\";", debut));
   assert.match(bloc, /Mes missions/);

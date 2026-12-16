@@ -11,7 +11,7 @@ test("distance admin : coordonnées gardées, sinon géocodage de l'adresse", as
   assert.deepEqual(await resoudrePoint({ label: "12 rue Test Villepinte" }, async (l) => ({ lat: 1, lng: 2, l })), { lat: 1, lng: 2, l: "12 rue Test Villepinte" });
   assert.equal(await resoudrePoint({}), null);
   const src = lire("netlify/functions/admin-route.js");
-  assert.match(src, /compte\?\.role !== "admin"\) return json\(403/);
+  assert.match(src, /compte\?\.role !== "admin" && !apporteur\) return json\(403/);  // 189 : admin ou apporteur
 });
 
 test("admin : « Demandes » disparaît, « À la demande » en tête, À traiter en tuiles, recherche, cartes repliées", () => {

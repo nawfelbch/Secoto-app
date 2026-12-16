@@ -3,8 +3,9 @@ import { withLambda } from "@netlify/aws-lambda-compat";
 // Création de mission (adresses saisies à la main) et devis manuel sans
 // itinéraire : le serveur géocode si besoin (Base Adresse Nationale), puis
 // calcule le trajet avec les mêmes fournisseurs que les devis (ORS, Geoapify,
-// OSRM en secours). Réservé aux administrateurs.
+// OSRM en secours). Réservé aux administrateurs et aux apporteurs (189).
 import { authenticatedUserId, bearer, computeRoute, geocodeFrenchAddress, json, parseBody, serviceClient, validCoordinate, withCors } from "../lib/secoto-server.js";
+import { lireActiviteApporteur } from "../lib/apporteur-acces.js";
 
 export async function resoudrePoint(point, geocode = geocodeFrenchAddress) {
   if (validCoordinate(point)) return { lat: Number(point.lat), lng: Number(point.lng), country: point.country };
@@ -18,8 +19,9 @@ const handler = async (event) => {
   if (!admin) return json(503, { error: "server_not_configured" });
   const userId = await authenticatedUserId(bearer(event));
   if (!userId) return json(401, { error: "unauthorized" });
-  const { data: compte } = await admin.from("accounts").select("role").eq("id", userId).maybeSingle();
-  if (compte?.role !== "admin") return json(403, { error: "forbidden" });
+  // 189 : l'apporteur d'affaires calcule aussi l'itinéraire de ses missions.
+  const { compte, apporteur } = await lireActiviteApporteur(admin, userId);
+  if (compte?.role !== "admin" && !apporteur) return json(403, { error: "forbidden" });
   const body = parseBody(event);
   if (!body) return json(400, { error: "invalid_json" });
   const [from, to] = await Promise.all([resoudrePoint(body.from), resoudrePoint(body.to)]);

@@ -10,6 +10,7 @@ import { withLambda } from "@netlify/aws-lambda-compat";
 import Stripe from "stripe";
 import { urlRetour } from "../lib/retour-app.js";
 import { authenticatedUserId, bearer, json, majCompteStripe, parseBody, serviceClient, withCors } from "../lib/secoto-server.js";
+import { lireActiviteApporteur } from "../lib/apporteur-acces.js";
 
 const { STRIPE_SECRET_KEY, SECOTO_APP_URL = "https://app.secoto-transport.fr" } = process.env;
 
@@ -155,7 +156,9 @@ const handler = async (event) => {
   const { data: account } = await admin.from("accounts")
     .select("id,role,email,transporter_type,stripe_connect_account_id,stripe_connect_onboarded_at")
     .eq("id", userId).single();
-  if (!account || account.role !== "transporter") return json(403, { error: "forbidden" });
+  // 189 : l'apporteur d'affaires reçoit sa marge sur son propre compte Stripe.
+  const { apporteur } = account?.role === "broker" ? await lireActiviteApporteur(admin, userId) : { apporteur: false };
+  if (!account || (account.role !== "transporter" && !apporteur)) return json(403, { error: "forbidden" });
 
   const stripe = new Stripe(STRIPE_SECRET_KEY);
   let acctId = account.stripe_connect_account_id;
@@ -200,7 +203,9 @@ const handler = async (event) => {
             : { transfers: { requested: true } },
           business_profile: {
             mcc: "4214",
-            product_description: directOn ? DIRECT_PRODUCT_DESCRIPTION : "Transport de véhicules réalisé pour SECOTO",
+            product_description: directOn ? DIRECT_PRODUCT_DESCRIPTION
+              : account.role === "broker" ? "Apport d'affaires : mise en relation de transports de véhicules via SECOTO"
+              : "Transport de véhicules réalisé pour SECOTO",
           },
           metadata: { secoto_account_id: userId },
           // La cle d'idempotence protege du double-clic, mais Stripe rejoue aussi

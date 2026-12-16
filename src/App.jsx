@@ -1931,6 +1931,10 @@ export default function App() {
   const [openAssignApplicationId, setOpenAssignApplicationId] = useState(null);
   const [transporterTab, setTransporterTab] = useState("available");
   const [ongletApporteur, setOngletApporteur] = useState("carnet");
+  // 189 : double activité — un transporteur qui a aussi l'activité apporteur
+  // bascule entre ses deux espaces.
+  const [activiteApporteur, setActiviteApporteur] = useState(false);
+  const [vueApporteur, setVueApporteur] = useState(false);
   // Entreprise de transport du compte, s'il en a une. Sert a ne jamais
   // proposer a un employe une action que la base lui refusera.
   const [entreprise, setEntreprise] = useState(null);
@@ -2167,6 +2171,16 @@ export default function App() {
       .catch(() => { if (vivant) setVersements(null); });
     return () => { vivant = false; };
   }, [account?.id, account?.role, flags.connect_payouts]);
+
+  useEffect(() => {
+    // Hors transporteur, l'activité n'est jamais lue (vue gardée par le rôle).
+    if (account?.role !== "transporter") return undefined;
+    let vivant = true;
+    apporteurApi.profil(supabase)
+      .then((p) => { if (vivant) setActiviteApporteur(Boolean(p) && !p.suspendu); })
+      .catch(() => { if (vivant) setActiviteApporteur(false); });
+    return () => { vivant = false; };
+  }, [account?.id, account?.role]);
 
   // Un lien d'invitation, ou une inscription qui a coche « j'emploie des
   // convoyeurs », ouvre directement l'espace entreprise une fois connecte.
@@ -5060,8 +5074,10 @@ export default function App() {
     );
   }
 
-  // 184 : espace apporteur d'affaires (carnet, invitations ; missions en 185).
-  if (account.role === "broker") {
+  // 184 : espace apporteur d'affaires. 189 : aussi pour un transporteur qui a
+  // l'activité apporteur (double activité), le temps qu'il bascule.
+  const vueApporteurTransporteur = account.role === "transporter" && activiteApporteur && vueApporteur;
+  if (account.role === "broker" || vueApporteurTransporteur) {
     return (
       <main className="app-shell">
         <header className="topbar">
@@ -5079,15 +5095,18 @@ export default function App() {
               onOpenItem={openNotification}
             />
             <ThemeToggle />
-            <button className="btn ghost small" type="button" onClick={signOut}>Se déconnecter</button>
+            {vueApporteurTransporteur
+              ? <button className="btn ghost small" type="button" onClick={() => setVueApporteur(false)}>Espace transporteur</button>
+              : <button className="btn ghost small" type="button" onClick={signOut}>Se déconnecter</button>}
           </div>
         </header>
+        {vueApporteurTransporteur ? <EspaceApporteur /> : (<>
         {/* 188 : missions attribuées à l'apporteur (photos et états des lieux transmis par son transporteur). */}
         <div className="actions-row" role="tablist" aria-label="Espace apporteur">
           <button type="button" role="tab" aria-selected={ongletApporteur === "carnet"}
             className={`btn small ${ongletApporteur === "carnet" ? "primary" : "ghost"}`}
             onClick={() => setOngletApporteur("carnet")}>
-            Mon carnet
+            Espace apporteur
           </button>
           <button type="button" role="tab" aria-selected={ongletApporteur === "missions"}
             className={`btn small ${ongletApporteur === "missions" ? "primary" : "ghost"}`}
@@ -5133,6 +5152,7 @@ export default function App() {
             </section>
           );
         })()}
+        </>)}
       </main>
     );
   }
@@ -5212,6 +5232,9 @@ export default function App() {
             onOpenItem={openNotification}
           />
           <ThemeToggle />
+          {account.role === "transporter" && activiteApporteur && (
+            <button className="btn ghost small" type="button" onClick={() => setVueApporteur(true)}>Espace apporteur</button>
+          )}
         </div>
       </header>
 
