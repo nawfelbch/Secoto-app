@@ -73,7 +73,8 @@ begin
      where p.debit_a_livraison and p.status in ('requires_capture', 'capture_failed')
        and o.status = 'delivered'
        and p.reglement_echeance is not null and p.reglement_echeance <= now()
-       and p.reglement_tentatives < secoto_private.reglement_num('tentatives_carte_max', 3)
+       and (p.reglement_tentatives < secoto_private.reglement_num('tentatives_carte_max', 3)
+            or exists (select 1 from secoto_private.debit_manuel_autorise dm0 where dm0.payment_id = p.id and dm0.expire_at > now()))
        and (p.reglement_debit_tente_at is null or p.reglement_debit_tente_at < now() - interval '15 minutes')
        and (o.mode_reglement is distinct from 'especes' or p.especes_statut = 'non_recu')
        and (not p.virement_direct or p.especes_statut = 'non_recu')

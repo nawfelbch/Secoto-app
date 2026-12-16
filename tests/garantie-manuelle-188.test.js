@@ -63,3 +63,7 @@ test("188 : course annulée sans paiement -> versement transporteur annulé", ()
   assert.match(sql, /create trigger trg_payout_course_annulee_ins before insert or update of status on public\.partner_payouts/);
   assert.match(sql, /x\.status in \('to_pay', 'failed'\)/);
 });
+
+test("188 : la tentative autorisée par l'admin passe même après 3 refus", () => {
+  assert.match(sql, /or exists \(select 1 from secoto_private\.debit_manuel_autorise dm0/);
+});
