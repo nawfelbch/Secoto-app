@@ -4,20 +4,27 @@ import { supabase } from "../supabaseClient";
 import { humanizeError } from "../lib/humanError";
 import { estNatif } from "../lib/consentement";
 import {
-  TYPES_TRANSPORT, apporteurApi, contactVersCarnet, libelleType, peutInviter,
+  TYPES_TRANSPORT, apporteurApi, contactVersCarnet, correspondRecherche, libelleType, peutInviter,
   resumeAjout, siretValideOuVide, statutCarnet, mobileFrancais } from "../lib/apporteur";
+import ConnectPayoutsPanel from "../ondemand/ConnectPayoutsPanel";
+import MissionsApporteur from "./MissionsApporteur";
+import CreerMissionApporteur from "./CreerMissionApporteur";
+import DocumentsApporteur from "./DocumentsApporteur";
 
 // ============================================================================
-// SECOTO 184 — Espace apporteur d'affaires (étape 1) : carnet de
-// transporteurs, ajout manuel ou depuis les contacts du téléphone (choisis un
-// par un), invitations. Les missions et les commissions arrivent aux étapes
-// 185 et 186.
+// SECOTO 184 — Espace apporteur d'affaires : carnet de transporteurs, ajout
+// manuel ou depuis les contacts du téléphone (choisis un par un), invitations.
+// 189 : missions à pourvoir et attribution, missions de l'apporteur pour ses
+// clients, documents obligatoires et paiements (marge versée automatiquement).
 // ============================================================================
 
+// 189 : missions à pourvoir, missions de l'apporteur, documents et paiements.
 const ONGLETS = [
+  { key: "missions", label: "Missions" },
+  { key: "creer", label: "Créer une mission" },
   { key: "carnet", label: "Mon carnet" },
-  { key: "missions", label: "Mes missions" },
-  { key: "commissions", label: "Commissions" },
+  { key: "documents", label: "Mes documents" },
+  { key: "paiements", label: "Paiements" },
 ];
 
 const VIDE = { full_name: "", phone: "", email: "", siret: "", transport_type: "plateau_vl" };
@@ -188,6 +195,7 @@ function Carnet({ onProfil }) {
   const [message, setMessage] = useState(null);
   const [erreur, setErreur] = useState("");
   const [ajout, setAjout] = useState(false);
+  const [recherche, setRecherche] = useState("");
 
   const charger = useCallback(async () => {
     try {
@@ -229,13 +237,19 @@ function Carnet({ onProfil }) {
           <p>Votre carnet est vide. Ajoutez vos transporteurs, puis invitez-les : ceux qui s'inscrivent avec votre lien vous sont rattachés.</p>
         </div>
       )}
-      {liste?.map((c) => <LigneCarnet key={c.id} c={c} onChange={charger} onMessage={afficher} />)}
+      {liste?.length > 0 && (
+        <label className="field">
+          <span>Rechercher dans mon carnet</span>
+          <input type="search" value={recherche} placeholder="Nom, téléphone, e-mail, SIRET…" onChange={(e) => setRecherche(e.target.value)} />
+        </label>
+      )}
+      {liste?.filter((c) => correspondRecherche(c, recherche)).map((c) => <LigneCarnet key={c.id} c={c} onChange={charger} onMessage={afficher} />)}
     </>
   );
 }
 
 export default function EspaceApporteur() {
-  const [onglet, setOnglet] = useState("carnet");
+  const [onglet, setOnglet] = useState("missions");
   const [profil, setProfil] = useState(null);
   const [erreur, setErreur] = useState("");
 
@@ -266,6 +280,9 @@ export default function EspaceApporteur() {
             (reconnu par son SIRET, même s'il change d'adresse e-mail).
           </p>
         )}
+        {profil && profil.valide && !profil.documents_ok && (
+          <p className="alert">Ajoutez votre Kbis et votre attestation d'assurance RC pro dans « Mes documents » : SECOTO les valide avant votre première mission.</p>
+        )}
         {erreur && <p className="alert error">{erreur}</p>}
         <div className="tabs" role="tablist">
           {ONGLETS.map((o) => (
@@ -274,12 +291,20 @@ export default function EspaceApporteur() {
           ))}
         </div>
       </div>
+      {onglet === "missions" && <MissionsApporteur profil={profil} />}
+      {onglet === "creer" && <CreerMissionApporteur profil={profil} />}
       {onglet === "carnet" && <Carnet onProfil={chargerProfil} />}
-      {onglet === "missions" && (
-        <div className="panel"><p>La publication de vos missions arrive dans la prochaine mise à jour. Préparez votre carnet en attendant.</p></div>
-      )}
-      {onglet === "commissions" && (
-        <div className="panel"><p>Vos commissions s'afficheront ici dès vos premières missions pourvues.</p></div>
+      {onglet === "documents" && <DocumentsApporteur profil={profil} onChange={chargerProfil} />}
+      {onglet === "paiements" && (
+        <>
+          <ConnectPayoutsPanel />
+          <div className="panel">
+            <p className="muted">
+              Votre marge est versée automatiquement sur ce compte après chaque livraison, en même temps que la part de votre transporteur.
+              Vos transporteurs activent aussi leurs paiements depuis leur espace : chacun reçoit sa part directement.
+            </p>
+          </div>
+        </>
       )}
     </section>
   );

@@ -94,7 +94,7 @@ test("184 : statut et invitations limitées (1 par jour, 3 au total)", () => {
 
 test("184 : branchement dans l'application", () => {
   const app = lire("src/App.jsx");
-  assert.match(app, /if \(account\.role === "broker"\) \{/);
+  assert.match(app, /if \(account\.role === "broker" \|\| vueApporteurTransporteur\) \{/);  // 189 : double activité
   assert.match(app, /<EspaceApporteur \/>/);
   // 188 : l'apporteur charge aussi ses données (missions attribuées).
   assert.match(app, /\/\/ 184 : l'espace apporteur charge ses propres données ; 188 : plus ses missions attribuées\.\n      loadAllData\(account\);/);
