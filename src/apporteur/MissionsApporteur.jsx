@@ -73,7 +73,7 @@ function Attribution({ mission, transporteurs, profil, onFait }) {
               <strong>{t.moi ? "Moi-même" : t.nom}</strong>
               <small className="muted"> · {TYPES_COMPTE[t.type] || "Transporteur"}</small>
               {!t.verifie && <small className="od-pill is-warn"> Pas encore vérifié</small>}
-              {!t.paiements_actifs && <small className="od-pill is-warn"> Paiements à activer</small>}
+              {!t.paiements_actifs && <small className="od-pill is-warn"> Paiements à activer : sa part vous sera versée</small>}
             </span>
           </label>
         ))}
