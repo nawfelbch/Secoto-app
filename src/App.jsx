@@ -5102,7 +5102,7 @@ export default function App() {
         </header>
         {vueApporteurTransporteur ? <EspaceApporteur /> : (<>
         {/* 188 : missions attribuées à l'apporteur (photos et états des lieux transmis par son transporteur). */}
-        <div className="actions-row" role="tablist" aria-label="Espace apporteur">
+        <div className="actions-row apporteur-bascule" role="tablist" aria-label="Espace apporteur">
           <button type="button" role="tab" aria-selected={ongletApporteur === "carnet"}
             className={`btn small ${ongletApporteur === "carnet" ? "primary" : "ghost"}`}
             onClick={() => setOngletApporteur("carnet")}>

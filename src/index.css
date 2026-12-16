@@ -2050,3 +2050,86 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
   .auth-screen .tabs button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; padding: 9px 6px; }
   .auth-screen .header-actions .theme-toggle { flex: 0 0 auto; }
 }
+
+/* ============================================================================
+   189 — Espace apporteur : mobile d'abord, utilisable à une main.
+   Champs pleine largeur (16 px : pas de zoom iOS), cibles de 48 px,
+   onglets en grille (rien de coupé), chiffres lisibles.
+   ========================================================================== */
+.apporteur-espace, .apporteur-admin { min-width: 0; }
+.apporteur-espace .panel, .apporteur-admin .panel { min-width: 0; overflow-wrap: anywhere; }
+.apporteur-espace h2 { margin: 0 0 10px; }
+.apporteur-espace .panel > * + * { margin-top: 12px; }
+
+.apporteur-chiffres {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+.apporteur-chiffres > div {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 12px 6px; border-radius: 16px; text-align: center;
+  background: var(--input-bg, rgba(255,255,255,.04)); border: 1px solid var(--border, rgba(255,255,255,.08));
+}
+.apporteur-chiffres strong { font-size: 1.6rem; line-height: 1.1; color: var(--accent, #F5620F); }
+.apporteur-chiffres span { font-size: .78rem; line-height: 1.2; color: var(--muted, #94a3b8); }
+
+/* Onglets : 2 colonnes sur téléphone, une ligne sur grand écran. */
+.apporteur-espace .apporteur-onglets {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible;
+}
+.apporteur-espace .apporteur-onglets button {
+  min-height: 48px; width: 100%; white-space: normal; line-height: 1.2; padding: 8px 10px; text-align: center; justify-content: center;
+}
+.apporteur-espace .apporteur-onglets button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 760px) {
+  .apporteur-espace .apporteur-onglets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .apporteur-espace .apporteur-onglets button:last-child:nth-child(odd) { grid-column: auto; }
+}
+
+/* Formulaires : libellé au-dessus, champ pleine largeur. */
+.apporteur-espace .form-grid, .apporteur-admin .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.apporteur-espace .field, .apporteur-admin .field { min-width: 0; }
+.apporteur-espace .field > span em { font-style: normal; font-weight: 400; }
+.apporteur-espace input:not([type="checkbox"]):not([type="radio"]),
+.apporteur-espace select, .apporteur-espace textarea,
+.apporteur-admin input:not([type="checkbox"]):not([type="radio"]),
+.apporteur-admin select {
+  width: 100%; min-width: 0; min-height: 48px; font-size: 16px; box-sizing: border-box;
+}
+.apporteur-espace .apporteur-form > .btn[type="submit"] { width: 100%; min-height: 52px; margin-top: 14px; }
+
+/* Boutons : cibles de 44 px minimum, pleine largeur sur téléphone. */
+.apporteur-espace .btn, .apporteur-admin .btn { min-height: 44px; }
+.apporteur-espace .card-top { flex-wrap: wrap; align-items: flex-start; }
+.apporteur-espace .card-top strong { min-width: 0; overflow-wrap: anywhere; }
+
+/* Choix du transporteur : lignes entières à toucher. */
+.apporteur-choix { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+.apporteur-choix-ligne {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; cursor: pointer;
+  border-radius: 14px; border: 1px solid var(--border, rgba(255,255,255,.1));
+  background: var(--input-bg, rgba(255,255,255,.03));
+}
+.apporteur-choix-ligne input[type="radio"] { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--accent, #F5620F); }
+.apporteur-choix-ligne.is-selected { border-color: var(--accent, #F5620F); box-shadow: 0 0 0 1px var(--accent, #F5620F) inset; }
+
+.apporteur-admin .inline-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.apporteur-admin .inline-field input { width: 100% !important; }
+
+@media (max-width: 640px) {
+  .apporteur-espace .actions-row > .btn,
+  .apporteur-espace .actions-row > select,
+  .apporteur-admin .actions-row > .btn { flex: 1 1 100%; }
+  .apporteur-espace .apporteur-ligne .actions-row > .btn.ghost { flex: 1 1 calc(50% - 4px); }
+  .apporteur-espace .panel, .apporteur-admin .panel { padding: 16px; }
+  .apporteur-espace .mission-card { padding: 16px; }
+}
+.apporteur-bascule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.apporteur-bascule > .btn { min-height: 48px; width: 100%; white-space: normal; line-height: 1.2; }
+.apporteur-admin { display: contents; }
+.apporteur-admin .card-top { flex-wrap: wrap; align-items: flex-start; }
+.apporteur-admin .card-top strong { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.apporteur-admin .od-pill { max-width: 100%; white-space: normal; }
+.apporteur-admin .actions-row > input, .apporteur-admin .actions-row > .inline-field { flex: 1 1 100%; padding-inline: 14px; }
+.apporteur-admin .actions-row > .inline-field { padding-inline: 0; }
+.apporteur-admin .check-line { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.apporteur-admin form > .btn[type="submit"] { margin-top: 12px; }

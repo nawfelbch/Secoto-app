@@ -58,11 +58,11 @@ function FormulaireAjout({ onAjoute }) {
     <form className="panel apporteur-form" onSubmit={valider}>
       <h3>Ajouter un transporteur</h3>
       <div className="form-grid">
-        <label>Nom ou société<input value={f.full_name} onChange={maj("full_name")} autoComplete="off" required /></label>
-        <label>Téléphone<input value={f.phone} onChange={maj("phone")} inputMode="tel" autoComplete="off" /></label>
-        <label>E-mail<input value={f.email} onChange={maj("email")} type="email" autoComplete="off" /></label>
-        <label>SIRET <span className="muted">(facultatif)</span><input value={f.siret} onChange={maj("siret")} inputMode="numeric" autoComplete="off" /></label>
-        <label>Type de transport
+        <label className="field"><span>Nom ou société</span><input value={f.full_name} onChange={maj("full_name")} autoComplete="off" required /></label>
+        <label className="field"><span>Téléphone</span><input value={f.phone} onChange={maj("phone")} inputMode="tel" autoComplete="off" /></label>
+        <label className="field"><span>E-mail</span><input value={f.email} onChange={maj("email")} type="email" autoComplete="off" /></label>
+        <label className="field"><span>SIRET <em className="muted">(facultatif)</em></span><input value={f.siret} onChange={maj("siret")} inputMode="numeric" autoComplete="off" /></label>
+        <label className="field"><span>Type de transport</span>
           <select value={f.transport_type} onChange={maj("transport_type")}>
             {TYPES_TRANSPORT.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
@@ -109,7 +109,7 @@ function ImportContact({ onAjoute }) {
     <div className="panel apporteur-contacts">
       <h3>Depuis mes contacts</h3>
       <p className="muted">Choisissez un contact dans votre téléphone : il est ajouté à votre carnet, rien d'autre n'est lu.</p>
-      <div className="actions-row">
+      <div className="actions-row apporteur-contacts-actions">
         <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type de transport">
           {TYPES_TRANSPORT.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
@@ -284,7 +284,7 @@ export default function EspaceApporteur() {
           <p className="alert">Ajoutez votre Kbis et votre attestation d'assurance RC pro dans « Mes documents » : SECOTO les valide avant votre première mission.</p>
         )}
         {erreur && <p className="alert error">{erreur}</p>}
-        <div className="tabs" role="tablist">
+        <div className="tabs apporteur-onglets" role="tablist">
           {ONGLETS.map((o) => (
             <button key={o.key} type="button" role="tab" aria-selected={onglet === o.key}
               className={onglet === o.key ? "active" : ""} onClick={() => setOnglet(o.key)}>{o.label}</button>
