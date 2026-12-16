@@ -124,6 +124,9 @@ export async function debiterLivraison({ admin, stripe, ligne }) {
     const capture = await encaisserEmpreinte({ admin, stripe, ligne });
     if (capture) return capture;
   }
+  // 16/12 : plus de débit automatique sur une carte sans montant réservé,
+  // sauf tentative unique autorisée par l'admin (debit_manuel_autorise).
+  if (ligne.debit_autorise === false) return "pending";
   if (!ligne.customer_id || !ligne.payment_method_id) {
     return resultat(admin, ligne.payment_id, "refuse", null, "carte_absente");
   }
