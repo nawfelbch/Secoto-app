@@ -48,9 +48,9 @@ function Reglages({ reglages, onSaved }) {
     <form className="panel" onSubmit={enregistrer}>
       <h3>Réglages apporteurs</h3>
       <div className="form-grid">
-        <label>Commission SECOTO par course (%)<input type="number" min="0" max="20" step="0.1" value={f.commission_pct} onChange={maj("commission_pct")} /></label>
-        <label>Durée du rattachement (jours)<input type="number" min="0" max="730" step="1" value={f.rattachement_jours} onChange={maj("rattachement_jours")} /></label>
-        <label>Part de l'apporteur sur les courses de ses rattachés (%)<input type="number" min="0" max="5" step="0.1" value={f.rattachement_pct} onChange={maj("rattachement_pct")} /></label>
+        <label className="field"><span>Commission SECOTO par course (%)</span><input type="number" min="0" max="20" step="0.1" value={f.commission_pct} onChange={maj("commission_pct")} /></label>
+        <label className="field"><span>Durée du rattachement (jours)</span><input type="number" min="0" max="730" step="1" value={f.rattachement_jours} onChange={maj("rattachement_jours")} /></label>
+        <label className="field"><span>Part de l'apporteur sur les courses de ses rattachés (%)</span><input type="number" min="0" max="5" step="0.1" value={f.rattachement_pct} onChange={maj("rattachement_pct")} /></label>
         <label className="check-line"><input type="checkbox" checked={f.priority_window} onChange={maj("priority_window")} /> Fenêtre de priorité au carnet (désactivée par défaut)</label>
       </div>
       {msg && <p className={`alert ${msg.ok ? "success" : "error"}`}>{msg.t}</p>}
@@ -145,7 +145,7 @@ function ActiverTransporteur({ onFait }) {
       <h3>Donner l'activité apporteur à un transporteur</h3>
       <p className="muted">Le transporteur garde ses missions et bascule vers son espace apporteur avec le bouton « Espace apporteur ».</p>
       <div className="actions-row">
-        <input type="email" value={email} placeholder="E-mail du transporteur" onChange={(e) => setEmail(e.target.value)} />
+        <input type="email" aria-label="E-mail du transporteur" value={email} placeholder="E-mail du transporteur" onChange={(e) => setEmail(e.target.value)} />
         <button className="btn small primary" type="submit" disabled={busy || !email.includes("@")}>Activer</button>
       </div>
       {msg && <p className={`alert ${msg.ok ? "success" : "error"}`}>{msg.t}</p>}
@@ -253,7 +253,7 @@ export default function ApporteursPanel() {
   const recharger = () => setVersion((v) => v + 1);
 
   return (
-    <>
+    <div className="apporteur-admin">
       <div className="panel panel-full">
         <h2>Apporteurs d'affaires</h2>
         <p className="muted">Comptes apporteurs, leurs carnets de transporteurs et les rattachements (par SIRET).</p>
@@ -264,6 +264,6 @@ export default function ApporteursPanel() {
       {data && <ActiverTransporteur onFait={recharger} />}
       {data?.apporteurs?.length === 0 && <div className="panel"><p>Aucun apporteur inscrit pour l'instant.</p></div>}
       {data?.apporteurs?.map((a) => <FicheApporteur key={a.id} a={a} onChange={recharger} />)}
-    </>
+    </div>
   );
 }
