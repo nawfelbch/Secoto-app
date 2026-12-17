@@ -91,6 +91,12 @@ import ClientsProsPanel from "./ClientsProsPanel";
 // 184 : espace apporteur d'affaires.
 import EspaceApporteur from "./apporteur/EspaceApporteur";
 import ApporteursPanel from "./apporteur/ApporteursPanel";
+// 192 : espaces Recouvrement et Commercial, et SMS « contact du transporteur ».
+import EspaceRecouvrement from "./espaces/EspaceRecouvrement";
+import EspaceCommercial from "./espaces/EspaceCommercial";
+import EquipePanel from "./espaces/EquipePanel";
+import SmsContactTransporteur from "./espaces/SmsContactTransporteur";
+import { LIBELLE_ROLE, equipeApi, estRoleEquipe } from "./lib/equipe";
 import { apporteurApi, jetonInvitation, siretPropre, typeInscriptionDepuisInvitation } from "./lib/apporteur";
 import {
   AdminClaimSharePanel,
@@ -1931,6 +1937,8 @@ export default function App() {
   const [openAssignApplicationId, setOpenAssignApplicationId] = useState(null);
   const [transporterTab, setTransporterTab] = useState("available");
   const [ongletApporteur, setOngletApporteur] = useState("carnet");
+  // 192 : SMS « contact du transporteur » (admin), par mission.
+  const [smsContacts, setSmsContacts] = useState({});
   // 189 : double activité — un transporteur qui a aussi l'activité apporteur
   // bascule entre ses deux espaces.
   const [activiteApporteur, setActiviteApporteur] = useState(false);
@@ -3133,6 +3141,9 @@ export default function App() {
           .select("*")
           .limit(DATA_PAGE_SIZE);
         adminOD.aTraiter().then(setATraiter).catch(() => setATraiter(null));
+        equipeApi(supabase).smsContacts()
+          .then((rows) => setSmsContacts(Object.fromEntries((rows || []).map((r) => [r.mission_id, r]))))
+          .catch(() => setSmsContacts({}));
         adminOD.orders("searching_partner")
           .then((rows) => setCommandesEnRecherche(Array.isArray(rows) ? rows : []))
           .catch(() => setCommandesEnRecherche([]));
@@ -3165,6 +3176,11 @@ export default function App() {
         setDocuments(signedDocuments);
         setTrackingEvents((trackingEventsResult.data || []).map(trackingEventFromDb));
         setTrackingPhotos(signedPhotos);
+      } else if (estRoleEquipe(currentAccount.role)) {
+        // 192 : Recouvrement / Commercial : leur espace charge ses propres données.
+        if (!isCurrentLoad()) return;
+        setMissions([]); setTrackingEvents([]); setTrackingPhotos([]);
+        setPublicMissions([]); setRequests([]); setApplications([]); setTransporters([]); setDocuments([]);
       } else if (currentAccount.role === "broker") {
         // 188 : un apporteur voit et fait avancer les missions qui lui sont
         // attribuées (son transporteur lui transmet photos et états des lieux).
@@ -4719,6 +4735,14 @@ export default function App() {
             <p><strong>Véhicule :</strong> {mission.vehicle || "Non renseigné"}</p>
             <p><strong>Photos / preuves :</strong> {photosCount}</p>
           </div>
+          {isAdmin && !delivered && mission.assignedTransporterId && (
+            <SmsContactTransporteur contact={smsContacts[mission.id]} onEnvoye={async (id) => {
+              try {
+                const r = await equipeApi(supabase).smsEnvoye(id);
+                setSmsContacts((prev) => ({ ...prev, [id]: { ...prev[id], envoye_at: r?.envoye_at || new Date().toISOString() } }));
+              } catch (e) { setError(humanizeError(e)); }
+            }} />
+          )}
           <p className="muted" style={{ marginTop: 10 }}>Cliquez pour développer la mission, les informations privées et les photos d’état des lieux.</p>
         </summary>
         <div style={{ marginTop: 14 }}>
@@ -4869,6 +4893,8 @@ export default function App() {
             { key: "clientsPros", label: "Clients pros", icon: "users" },
             // 184 : apporteurs d'affaires, carnets et rattachements.
             { key: "apporteurs", label: "Apporteurs", icon: "users" },
+            // 192 : accès Recouvrement / Commercial, commissions, propositions.
+            { key: "equipe", label: "Équipe", icon: "users" },
             // 154 : parrainages et primes transporteurs à verser.
             { key: "parrainage", label: "Parrainage", icon: "users" },
             { key: "acquisition", label: "Acquisition", icon: "chart" },
@@ -5071,6 +5097,25 @@ export default function App() {
         onRefresh={(s) => setConditionsStatut({ ...s, accountId: account.id })}
         onSignOut={signOut}
       />
+    );
+  }
+
+  // 192 : espaces à accès limité (Recouvrement, Commercial) : rien d'autre de l'app.
+  if (estRoleEquipe(account.role)) {
+    return (
+      <main className="app-shell eq-shell">
+        <header className="topbar">
+          <div className="topbar-title">
+            <MarqueSecoto balise="p" className="eyebrow" />
+            <h1>{LIBELLE_ROLE[account.role]}</h1>
+          </div>
+          <div className="topbar-actions">
+            <ThemeToggle />
+            <button className="btn ghost small" type="button" onClick={signOut}>Se déconnecter</button>
+          </div>
+        </header>
+        {account.role === "recouvrement" ? <EspaceRecouvrement /> : <EspaceCommercial />}
+      </main>
     );
   }
 
@@ -5889,6 +5934,7 @@ export default function App() {
             </section>
           )}
 
+          {adminTab === "equipe" && <EquipePanel />}
           {adminTab === "apporteurs" && (
             <section className="layout">
               <ApporteursPanel />
