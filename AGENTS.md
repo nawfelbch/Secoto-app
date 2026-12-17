@@ -4,6 +4,11 @@ Ce fichier dit tout ce qu'il faut savoir pour aider Nawfal (fondateur de SECOTO,
 seul développeur) sans rien casser. Lis-le en entier avant toute modification.
 Langue : **français**, toujours. Ton : direct, concret, chiffré, sans jargon inutile.
 
+**Feuille de route : `docs/FEUILLE-DE-ROUTE.md`.** Quand Nawfal demande « qu'est-ce
+qu'on doit faire ? », rappelle-lui les chantiers de ce fichier, dans l'ordre. Propose
+des idées seulement s'il en demande. Retire un chantier du fichier une fois qu'il est
+fait ou abandonné.
+
 ---
 
 ## 1. L'entreprise
