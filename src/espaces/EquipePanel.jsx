@@ -24,6 +24,7 @@ export default function EquipePanel() {
   const [role, setRole] = useState("recouvrement");
   const [pct, setPct] = useState("");
   const [delai, setDelai] = useState("");
+  const [pctRec, setPctRec] = useState("");
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -34,6 +35,7 @@ export default function EquipePanel() {
       setD(r);
       setPct(String(r?.reglages?.commission_commercial_pct ?? 10));
       setDelai(String(r?.reglages?.sans_transporteur_delai_h ?? 24));
+      setPctRec(String(r?.reglages?.commission_recouvrement_pct ?? 10));
       setErreur("");
     } catch (e) { setErreur(humanizeError(e)); }
   }, []);
@@ -95,9 +97,12 @@ export default function EquipePanel() {
         </ul>
 
         <h2>Réglages</h2>
-        <form className="eq-form" onSubmit={(e) => { e.preventDefault(); action(() => api.reglages(Number(String(pct).replace(",", ".")), Number(delai)), "Réglages enregistrés."); }}>
+        <form className="eq-form" onSubmit={(e) => { e.preventDefault(); action(() => api.reglages(Number(String(pct).replace(",", ".")), Number(delai), Number(String(pctRec).replace(",", "."))), "Réglages enregistrés."); }}>
           <label className="field"><span>Commission du commercial (% de la marge SECOTO, jamais du prix total)</span>
             <input type="text" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} />
+          </label>
+          <label className="field"><span>Commission du recouvrement (% de la marge SECOTO des courses en retard récupérées)</span>
+            <input type="text" inputMode="decimal" value={pctRec} onChange={(e) => setPctRec(e.target.value)} />
           </label>
           <label className="field"><span>Mission « sans transporteur » après (heures)</span>
             <input type="number" min={0} max={720} value={delai} onChange={(e) => setDelai(e.target.value)} />
@@ -125,6 +130,31 @@ export default function EquipePanel() {
                   onClick={() => action(() => api.commissionStatut(c.id, "payee"), "Commission marquée payée.")}>Marquer payée</button>}
                 {c.statut !== "annulee" && c.statut !== "payee" && <button type="button" className="btn ghost eq-gros" disabled={occupe}
                   onClick={() => action(() => api.commissionStatut(c.id, "annulee"), "Commission annulée.")}>Annuler</button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <h2>Commissions du recouvrement</h2>
+        {d && (d.commissions_recouvrement || []).length === 0 && <p className="muted">Aucune commission.</p>}
+        <ul className="eq-liste">
+          {(d?.commissions_recouvrement || []).map((c) => (
+            <li key={c.id} className="eq-carte">
+              <div className="eq-carte-haut">
+                <span className={`eq-badge eq-badge-${c.statut}`}>{STATUTS_COMMISSION[c.statut]}</span>
+                <span className="eq-ref">{c.ref} · {dateCourte(c.created_at)}</span>
+              </div>
+              <div className="eq-carte-ligne">
+                <span className="eq-detail">{c.agent} · {String(c.pct).replace(".", ",")} % de {euros(c.marge_cents)} · {c.origine === "lien" ? "payée avec son lien" : "marquée payée"}</span>
+                <strong className="eq-montant">{euros(c.montant_cents)}</strong>
+              </div>
+              <div className="eq-actions">
+                {c.statut === "en_attente" && <button type="button" className="btn primary eq-gros" disabled={occupe}
+                  onClick={() => action(() => api.commissionRecouvrementStatut(c.id, "validee"), "Commission validée.")}>Valider</button>}
+                {c.statut === "validee" && <button type="button" className="btn primary eq-gros" disabled={occupe}
+                  onClick={() => action(() => api.commissionRecouvrementStatut(c.id, "payee"), "Commission marquée payée.")}>Marquer payée</button>}
+                {c.statut !== "annulee" && c.statut !== "payee" && <button type="button" className="btn ghost eq-gros" disabled={occupe}
+                  onClick={() => action(() => api.commissionRecouvrementStatut(c.id, "annulee"), "Commission annulée.")}>Annuler</button>}
               </div>
             </li>
           ))}

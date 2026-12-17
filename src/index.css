@@ -2154,6 +2154,7 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
 .eq-carte-haut, .eq-carte-ligne { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .eq-ref { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
 .eq-ref.eq-alerte { color: var(--danger); font-weight: 700; }
+.eq-lien-url { font-size: 0.85rem; overflow-wrap: anywhere; word-break: break-all; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(255,255,255,0.06)); margin: 8px 0 12px; }
 .eq-client { font-size: 1.05rem; overflow-wrap: anywhere; min-width: 0; }
 .eq-montant { font-size: 1.25rem; white-space: nowrap; }
 .eq-detail { margin: 0; font-size: 0.9rem; color: var(--text-soft); overflow-wrap: anywhere; }

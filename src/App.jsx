@@ -2890,6 +2890,9 @@ export default function App() {
       if (account.role === "client") setClientTab("documents");
       else if (account.role === "transporter") setTransporterTab("documents");
       else setMode("admin");
+    } else if (ecran === "courses") {
+      // 193 : lien de paiement du recouvrement → « Mes commandes › Payer maintenant ».
+      if (account.role === "client") setClientTab("ondemand");
     } else if (ecran === "frais") {
       if (account.role === "admin") { setMode("admin"); setAdminTab("frais"); }
       else setTransporterTab("frais");
