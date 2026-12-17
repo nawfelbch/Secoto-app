@@ -5,7 +5,9 @@ import { BANK_DEFAULTS } from "../lib/documents";
 import { copyToClipboard } from "../lib/missionMessage";
 import {
   FILTRES_RECOUVREMENT, aujourdhui, dateCourte, equipeApi, euros, filtrerRecouvrement,
-  libelleStatutRecouvrement, lienTel, messageRelanceRecouvrement } from "../lib/equipe";
+  STATUTS_COMMISSION, libelleStatutRecouvrement, lienTel, messageLienPaiement, messageRelanceRecouvrement,
+} from "../lib/equipe";
+import { buildSmsUrl } from "../lib/missionMessage";
 import { BarreBas, FeuilleBas, FormRelance } from "./EquipeUI";
 
 // ============================================================================
@@ -28,6 +30,7 @@ export default function EspaceRecouvrement({ embarque = false }) {
   const [feuille, setFeuille] = useState(null);
   const [relance, setRelance] = useState({ date: aujourdhui(), note: "" });
   const [occupe, setOccupe] = useState(false);
+  const [commissions, setCommissions] = useState(null);
 
   const charger = useCallback(async () => {
     try { setDonnees(await api.recouvrement()); setErreur(""); }
@@ -36,8 +39,36 @@ export default function EspaceRecouvrement({ embarque = false }) {
   useEffect(() => { const t = setTimeout(charger, 0); return () => clearTimeout(t); }, [charger]);
 
   const lignes = useMemo(() => donnees?.lignes || [], [donnees]);
-  const visibles = filtrerRecouvrement(lignes, filtre);
-  const items = FILTRES_RECOUVREMENT.map((f) => ({ ...f, compte: filtrerRecouvrement(lignes, f.key).length }));
+  const visibles = filtre === "commissions" ? [] : filtrerRecouvrement(lignes, filtre);
+  const items = [
+    ...FILTRES_RECOUVREMENT.map((f) => ({ ...f, compte: filtrerRecouvrement(lignes, f.key).length })),
+    { key: "commissions", label: "Mes com." },
+  ];
+
+  // 193 — ses commissions : 10 % de la marge SECOTO des courses en retard récupérées.
+  useEffect(() => {
+    if (filtre !== "commissions") return undefined;
+    let vivant = true;
+    api.mesCommissionsRecouvrement()
+      .then((r) => { if (vivant) setCommissions(r); })
+      .catch((e) => { if (vivant) setErreur(humanizeError(e)); });
+    return () => { vivant = false; };
+  }, [filtre]);
+
+  // 193 — lien de paiement lié à la course (carte), avec l'IBAN pour le virement.
+  async function creerLien(ligne) {
+    setOccupe(true); setErreur("");
+    try {
+      const lien = await api.lienPaiement(ligne.cible, ligne.id);
+      setFeuille({ type: "lien", ligne, lien, message: messageLienPaiement(ligne, lien, BANK_DEFAULTS) });
+    } catch (e) { setErreur(humanizeError(e)); }
+    finally { setOccupe(false); }
+  }
+
+  async function copierTexte(texte, message) {
+    const ok = await copyToClipboard(texte);
+    setInfo(ok ? message : "Impossible de copier sur cet appareil.");
+  }
 
   async function copier(ligne) {
     const ok = await copyToClipboard(messageRelanceRecouvrement(ligne, BANK_DEFAULTS));
@@ -62,7 +93,31 @@ export default function EspaceRecouvrement({ embarque = false }) {
       {info && <div className="alert success" role="status" onClick={() => setInfo("")}>{info}</div>}
       {!donnees && !erreur && <p className="muted eq-vide">Chargement…</p>}
       {donnees && visibles.length === 0 && (
-        <p className="muted eq-vide">{filtre === "payes" ? "Aucune course payée ces 90 derniers jours." : "Rien à relancer pour le moment. 🎉"}</p>
+        filtre !== "commissions" && <p className="muted eq-vide">{filtre === "payes" ? "Aucune course payée ces 90 derniers jours." : "Rien à relancer pour le moment. 🎉"}</p>
+      )}
+      {filtre === "commissions" && (
+        <section className="eq-commissions">
+          <p className="muted">
+            Vous touchez {commissions ? String(commissions.pct).replace(".", ",") : "10"} % de la marge SECOTO de chaque course en retard
+            que vous récupérez : marquée payée par vous, ou payée par le client avec le lien que vous lui avez envoyé.
+          </p>
+          {!commissions && <p className="muted eq-vide">Chargement…</p>}
+          {commissions && commissions.lignes.length === 0 && <p className="muted eq-vide">Aucune commission pour le moment.</p>}
+          <ul className="eq-liste">
+            {(commissions?.lignes || []).map((c) => (
+              <li key={c.id} className="eq-carte">
+                <div className="eq-carte-haut">
+                  <span className={`eq-badge eq-badge-${c.statut}`}>{STATUTS_COMMISSION[c.statut]}</span>
+                  <span className="eq-ref">{c.ref} · {dateCourte(c.created_at)}</span>
+                </div>
+                <div className="eq-carte-ligne">
+                  <span className="eq-detail">{c.origine === "lien" ? "Payée avec votre lien" : "Marquée payée par vous"}</span>
+                  <strong className="eq-montant">{euros(c.montant_cents)}</strong>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <ul className="eq-liste">
         {visibles.map((l) => (
@@ -85,6 +140,9 @@ export default function EspaceRecouvrement({ embarque = false }) {
                 ? <a className="btn ghost eq-gros" href={lienTel(l.telephone)}>Appeler</a>
                 : <button className="btn ghost eq-gros" type="button" disabled>Appeler</button>}
               {l.statut !== "paye" && <>
+                <button className="btn primary eq-gros" type="button" disabled={occupe} onClick={() => creerLien(l)}>
+                  Lien de paiement
+                </button>
                 <button className="btn ghost eq-gros" type="button" onClick={() => copier(l)}>Copier la relance</button>
                 <button className="btn ghost eq-gros" type="button"
                   onClick={() => { setRelance({ date: aujourdhui(), note: "" }); setFeuille({ type: "relance", ligne: l }); }}>
@@ -105,6 +163,28 @@ export default function EspaceRecouvrement({ embarque = false }) {
         <FeuilleBas titre={`Relance · ${feuille.ligne.client}`} onFermer={() => setFeuille(null)}>
           <FormRelance valeur={relance} onChange={setRelance} occupe={occupe}
             onValider={() => action(() => api.relance(feuille.ligne.cible, feuille.ligne.id, "recouvrement", relance.date, relance.note), "Relance enregistrée.")} />
+        </FeuilleBas>
+      )}
+      {feuille?.type === "lien" && (
+        <FeuilleBas titre={`Lien de paiement · ${feuille.ligne.client || feuille.ligne.ref}`} onFermer={() => setFeuille(null)}>
+          <p className="muted">
+            {feuille.lien.connexion
+              ? "Course réservée dans l'app : le lien ouvre « Mes commandes », le client se connecte et touche « Payer maintenant »."
+              : "Lien de paiement par carte pour cette course. Une fois payée, elle passe toute seule dans « Payés »."}
+            {" "}Le message contient aussi l'IBAN pour un virement.
+          </p>
+          <p className="eq-lien-url">{feuille.lien.url}</p>
+          <div className="eq-grille">
+            <button type="button" className="btn primary eq-gros"
+              onClick={() => copierTexte(feuille.message, "Message copié : collez-le dans un SMS ou un e-mail.")}>
+              Copier le message
+            </button>
+            <a className="btn ghost eq-gros" href={buildSmsUrl(feuille.ligne.telephone, feuille.message)}>Envoyer par SMS</a>
+            <button type="button" className="btn ghost eq-gros"
+              onClick={() => copierTexte(feuille.lien.url, "Lien copié.")}>
+              Copier le lien seul
+            </button>
+          </div>
         </FeuilleBas>
       )}
       {feuille?.type === "paye" && (

@@ -71,6 +71,36 @@ export function messageRelanceRecouvrement(ligne, banque) {
   return lignes.join("\n");
 }
 
+/**
+ * 193 — Message avec le lien de paiement lié à la course : carte (lien) ou
+ * virement (IBAN + référence). Pour une commande de l'app, le lien ouvre
+ * « Mes commandes » : le client se connecte puis touche « Payer maintenant ».
+ */
+export function messageLienPaiement(ligne, lien, banque) {
+  const montant = euros(lien?.montant_cents ?? ligne?.montant_cents);
+  const ref = lien?.ref || ligne?.ref || "";
+  const carte = lien?.connexion
+    ? `• Par carte : ${lien?.url || ""} (connectez-vous, puis touchez « Payer maintenant »)`
+    : `• Par carte, en ligne et sécurisé : ${lien?.url || ""}`;
+  return [
+    "Bonjour,",
+    "",
+    `Pour régler le transport ${ligne?.trajet || ""} (${ref}), d'un montant de ${montant}, vous avez deux possibilités :`,
+    "",
+    carte,
+    "",
+    "• Par virement :",
+    `Titulaire : ${banque?.titulaire || ""} (SECOTO)`,
+    `IBAN : ${banque?.iban || ""}`,
+    `BIC : ${banque?.bic || ""}`,
+    `Référence à indiquer : ${ref}`,
+    "",
+    "En cas de difficulté, contactez-nous au 07 83 27 82 31.",
+    "",
+    "L'Équipe SECOTO",
+  ].join("\n");
+}
+
 // --------------------------------------------------------------------------
 // Commercial
 // --------------------------------------------------------------------------
@@ -140,6 +170,8 @@ export function equipeApi(supabase) {
     relance: (cible, id, espace, date, note) => rpc(supabase, "secoto_equipe_relance",
       { p_cible: cible, p_cible_id: id, p_espace: espace, p_fait_le: date || null, p_note: note || null }),
     marquerPaye: (cible, id, mode) => rpc(supabase, "secoto_recouvrement_marquer_paye", { p_cible: cible, p_id: id, p_mode: mode }),
+    lienPaiement: (cible, id) => rpc(supabase, "secoto_recouvrement_lien", { p_cible: cible, p_id: id }),
+    mesCommissionsRecouvrement: () => rpc(supabase, "secoto_recouvrement_mes_commissions"),
     devisAbandonnes: () => rpc(supabase, "secoto_commercial_devis_abandonnes"),
     devisStatut: (id, statut) => rpc(supabase, "secoto_commercial_devis_statut", { p_quote_id: id, p_statut: statut }),
     prospects: () => rpc(supabase, "secoto_commercial_prospects"),
@@ -151,8 +183,10 @@ export function equipeApi(supabase) {
     admin: () => rpc(supabase, "secoto_admin_equipe"),
     donner: (email, role) => rpc(supabase, "secoto_admin_equipe_donner", { p_email: email, p_role: role }),
     retirer: (id) => rpc(supabase, "secoto_admin_equipe_retirer", { p_account_id: id }),
-    reglages: (pct, delaiH) => rpc(supabase, "secoto_admin_equipe_reglages", { p_pct: pct, p_delai_h: delaiH }),
+    reglages: (pct, delaiH, pctRecouvrement) => rpc(supabase, "secoto_admin_equipe_reglages",
+      { p_pct: pct, p_delai_h: delaiH, p_pct_recouvrement: pctRecouvrement ?? null }),
     commissionStatut: (id, statut) => rpc(supabase, "secoto_admin_commission_statut", { p_id: id, p_statut: statut }),
+    commissionRecouvrementStatut: (id, statut) => rpc(supabase, "secoto_admin_commission_recouvrement_statut", { p_id: id, p_statut: statut }),
     propositionStatut: (id, statut) => rpc(supabase, "secoto_admin_proposition_statut", { p_id: id, p_statut: statut }),
     smsContacts: () => rpc(supabase, "secoto_admin_sms_contacts"),
     smsEnvoye: (missionId) => rpc(supabase, "secoto_admin_sms_contact_envoye", { p_mission_id: missionId }),
