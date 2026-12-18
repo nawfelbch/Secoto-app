@@ -139,6 +139,10 @@ export async function runMaintenance({ admin, stripe }) {
   const contacts = await admin.rpc("secoto_purge_contacts_devis");
   report.contacts_devis = contacts.error ? { error: contacts.error.message } : contacts.data;
 
+  // 194 : rappel des prospects au commercial, une seule fois par jour (9 h-19 h).
+  const rappelsProspects = await admin.rpc("secoto_commercial_rappels_tick");
+  report.rappels_prospects = rappelsProspects.error ? { error: rappelsProspects.error.message } : rappelsProspects.data;
+
   const sub = await admin.rpc("secoto_sub_maintenance_tick");
   report.subscriptions = sub.error ? { error: sub.error.message } : sub.data;
   try {

@@ -39,6 +39,8 @@ const ALLOWED_SCREENS = new Set([
   "applications", "requests", "paiement", "transporters",
   // Migration 030.
   "offre", "suivi", "abonnement",
+  // Migration 194 : rappel quotidien des prospects (espace Commercial).
+  "prospects",
   // Migration 179 : Admin › Clients pros.
   "clients_pros",
   // Migration 184 : carnet apporteur, Admin › Apporteurs.

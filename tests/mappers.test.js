@@ -43,6 +43,8 @@ test("accountFromDb conserve les rôles et sous-types existants", () => {
       transporterType: "convoyeur",
       clientType: null,
       receivesStandardPlateau: false,
+      aussiConvoyage: false,
+      aussiPlateau: null,
       luxuryClosedTransportStatus: "not_requested",
       luxuryClosedTransportRequestedAt: null,
       // Un compte ordinaire n'a rien a changer : le drapeau vaut faux tant
