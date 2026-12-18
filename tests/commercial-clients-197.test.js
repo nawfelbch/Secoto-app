@@ -50,3 +50,20 @@ test("197 : accès — le commercial ne voit que ses clients, l'admin seul ratta
   assert.match(corps("public.secoto_admin_commercial_client_rattacher"), /déjà rattaché à un autre commercial/);
   assert.doesNotMatch(sql.replace(/--.*$/gm, ""), /stripe|payout/i);
 });
+
+const sql198 = lire("supabase/migrations/202612180198_commercial_deja_client.sql");
+const corps198 = (nom) => { const i = sql198.indexOf(`function ${nom}(`); return sql198.slice(i, sql198.indexOf("$$;", i)); };
+
+test("198 : le fichier à coller est identique à la migration", () => {
+  assert.equal(lire("deliverables/SECOTO-198-commercial-deja-client-a-coller-dans-Supabase.sql"), sql198);
+});
+
+test("198 : pas de rattachement d'un client qui commandait déjà chez SECOTO", () => {
+  assert.match(corps198("secoto_private.commercial_deja_client"), /o\.status <> 'cancelled'[\s\S]*o\.created_at < p_avant/);
+  assert.match(corps198("secoto_private.trg_commercial_rattacher_client"),
+    /not secoto_private\.commercial_deja_client\(v_client, coalesce\(v_devis_le, now\(\)\), new\.order_id\)/);
+  const admin = corps198("public.secoto_admin_commercial_client_rattacher");
+  assert.match(admin, /commercial_deja_client\(v_client, now\(\) - interval '30 days'\)/);
+  assert.match(admin, /is_admin\(auth\.uid\(\)\)/);
+  assert.match(admin, /v_debut \+ make_interval\(months => v_mois\)/);
+});
