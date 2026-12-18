@@ -6,6 +6,11 @@ import {
   STATUTS_COMMISSION, STATUTS_DEVIS, STATUTS_PROSPECT, aujourdhui, dateCourte, equipeApi, euros,
   libelleTypeTransport, lienTel, messageRelanceDevis, prixEnCentimes } from "../lib/equipe";
 import { BarreBas, FeuilleBas, FormRelance } from "./EquipeUI";
+import { chercherProspects } from "../lib/onDemand";
+import { buildSmsUrl } from "../lib/missionMessage";
+import {
+  CATEGORIES_PROSPECTION, categorieProspection, dejaConnu, estMobile, noteGoogle, numerosConnus,
+  prospectDepuisEntreprise, smsApresAppel, speechAppel, speechEnTexte, villeDepuisAdresse } from "../lib/prospection";
 
 // ============================================================================
 // SECOTO 192 — Espace Commercial : devis abandonnés, prospects pros, missions
@@ -16,6 +21,7 @@ const api = equipeApi(supabase);
 const ONGLETS = [
   { key: "devis", label: "Devis" },
   { key: "pros", label: "Pros" },
+  { key: "trouver", label: "Trouver" },
   { key: "missions", label: "Sans transp." },
   { key: "commissions", label: "Commissions" },
 ];
@@ -39,6 +45,11 @@ export default function EspaceCommercial({ embarque = false }) {
   const [prospect, setProspect] = useState(PROSPECT_VIDE);
   const [proposition, setProposition] = useState({ nom: "", tel: "", prix: "", note: "" });
   const [occupe, setOccupe] = useState(false);
+  // 196 : prospection (recherche Google en direct, rien n'est stocké tant que le commercial n'ajoute pas).
+  const [recherche, setRecherche] = useState({ categorie: "concession", ville: "" });
+  const [trouves, setTrouves] = useState(null);
+  const [suite, setSuite] = useState(null);
+  const [cherche, setCherche] = useState(false);
 
   const charger = useCallback(async () => {
     const res = await Promise.allSettled([api.devisAbandonnes(), api.prospects(), api.sansTransporteur(), api.mesCommissions()]);
@@ -62,6 +73,19 @@ export default function EspaceCommercial({ embarque = false }) {
     setInfo(await copyToClipboard(texte) ? "Message copié : collez-le dans un SMS ou un e-mail." : "Impossible de copier sur cet appareil.");
   }
   const ouvrirRelance = (cible, item, nom) => { setRelance({ date: aujourdhui(), note: "" }); setFeuille({ type: "relance", cible, item, nom }); };
+
+  async function chercher(plus = false) {
+    if (recherche.ville.trim().length < 2) { setErreur("Indiquez une ville ou un code postal."); return; }
+    setCherche(true); setErreur(""); setInfo("");
+    try {
+      const r = await chercherProspects(recherche.categorie, recherche.ville.trim(), plus ? suite : null);
+      const liste = r?.entreprises || [];
+      setTrouves((avant) => (plus ? [...(avant || []), ...liste.filter((e) => !(avant || []).some((a) => a.cle === e.cle))] : liste));
+      setSuite(r?.suite || null);
+    } catch (e) { setErreur(humanizeError(e)); }
+    finally { setCherche(false); }
+  }
+  const connus = numerosConnus(prospects);
 
   const devisVisibles = (devis || []).filter((d) => voirTous || d.statut === "a_relancer");
   const prospectsARelancer = (prospects || []).filter((p) => p.a_relancer).length;
@@ -149,6 +173,51 @@ export default function EspaceCommercial({ embarque = false }) {
           onClick={() => { setProspect(PROSPECT_VIDE); setFeuille({ type: "prospect" }); }}>
           + Ajouter un prospect
         </button>
+      </>)}
+
+      {onglet === "trouver" && (<>
+        <div className="eq-entete"><h2>Trouver des entreprises</h2></div>
+        <p className="muted eq-aide">Choisissez un type d'entreprise et une ville : appelez, lisez le speech, puis ajoutez-la à vos pros.</p>
+        <form className="eq-form" onSubmit={(e) => { e.preventDefault(); chercher(false); }}>
+          <label className="field"><span>Type d'entreprise</span>
+            <select value={recherche.categorie} onChange={(e) => { setRecherche({ ...recherche, categorie: e.target.value }); setTrouves(null); setSuite(null); }}>
+              {CATEGORIES_PROSPECTION.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Ville ou code postal</span>
+            <input type="text" maxLength={80} placeholder="Ex. : Paris 15, Créteil, 92100" value={recherche.ville}
+              onChange={(e) => setRecherche({ ...recherche, ville: e.target.value })} />
+          </label>
+          <button className="btn primary eq-gros" type="submit" disabled={cherche}>{cherche && !trouves ? "Recherche…" : "Chercher"}</button>
+        </form>
+        {trouves && trouves.length === 0 && <p className="muted eq-vide">Aucune entreprise avec un téléphone ici. Essayez une ville voisine.</p>}
+        <ul className="eq-liste">
+          {(trouves || []).map((e) => {
+            const connu = dejaConnu(e, connus);
+            return (
+              <li key={e.cle} className="eq-carte">
+                <div className="eq-carte-haut">
+                  <span className={`eq-badge ${connu ? "eq-badge-en_discussion" : "eq-badge-a_contacter"}`}>{connu ? "Déjà dans vos pros" : categorieProspection(recherche.categorie).label}</span>
+                  {noteGoogle(e) && <span className="eq-ref">{noteGoogle(e)}</span>}
+                </div>
+                <strong className="eq-client">{e.nom}</strong>
+                <p className="eq-detail">{villeDepuisAdresse(e.adresse)} · {e.telephone}</p>
+                <div className="eq-actions">
+                  <a className="btn primary eq-gros" href={lienTel(e.telephone) || undefined}>Appeler</a>
+                  <button className="btn ghost eq-gros" type="button" onClick={() => setFeuille({ type: "speech", entreprise: e })}>Speech</button>
+                  {!connu && <button className="btn ghost eq-gros" type="button"
+                    onClick={() => { setProspect({ ...PROSPECT_VIDE, ...prospectDepuisEntreprise(e, recherche.categorie) }); setFeuille({ type: "prospect" }); }}>
+                    Ajouter à mes pros
+                  </button>}
+                  {estMobile(e.telephone) && <a className="btn ghost eq-gros" href={buildSmsUrl(e.telephone, smsApresAppel(e.nom))}>Envoyer le lien</a>}
+                  {e.site && <a className="btn ghost eq-gros" href={e.site} target="_blank" rel="noopener noreferrer">Site web</a>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {suite && <button className="btn ghost eq-gros" type="button" disabled={cherche} onClick={() => chercher(true)}>
+          {cherche ? "Chargement…" : "Voir plus d'entreprises"}</button>}
       </>)}
 
       {onglet === "missions" && (<>
@@ -241,6 +310,20 @@ export default function EspaceCommercial({ embarque = false }) {
             </label>
             <button className="btn primary eq-gros" type="submit" disabled={occupe}>{occupe ? "Enregistrement…" : "Enregistrer"}</button>
           </form>
+        </FeuilleBas>
+      )}
+      {feuille?.type === "speech" && (
+        <FeuilleBas titre={`Speech · ${feuille.entreprise.nom}`} onFermer={() => setFeuille(null)}>
+          <div className="eq-form">
+            {speechAppel(recherche.categorie, feuille.entreprise.nom).map((etape) => (
+              <div key={etape.titre} className="eq-carte">
+                <strong>{etape.titre}</strong>
+                <p className="eq-detail">{etape.texte}</p>
+              </div>
+            ))}
+            <a className="btn primary eq-gros" href={lienTel(feuille.entreprise.telephone) || undefined}>Appeler {feuille.entreprise.telephone}</a>
+            <button className="btn ghost eq-gros" type="button" onClick={() => copier(speechEnTexte(recherche.categorie, feuille.entreprise.nom))}>Copier le speech</button>
+          </div>
         </FeuilleBas>
       )}
       {feuille?.type === "proposer" && (
