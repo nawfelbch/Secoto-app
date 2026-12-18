@@ -93,6 +93,7 @@ export function renderBonMissionHtml(mission, transporter = {}, opts = {}) {
     TRANSPORTEUR_ADRESSE: transporter.address || '',
     TRANSPORTEUR_SIRET: transporter.siret || '',
     TRANSPORTEUR_TEL: transporter.phone || '',
+    TRANSPORTEUR_ASSURANCE: transporter.assurance || '',
     VEHICULE: mission.vehicle || 'Non renseigne',
     ADRESSE_DEPART: mission.pickupAddress || mission.fromCity || '',
     ADRESSE_ARRIVEE: mission.deliveryAddress || mission.toCity || '',

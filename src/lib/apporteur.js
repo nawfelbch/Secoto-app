@@ -108,6 +108,13 @@ export const apporteurApi = {
   ajouter: (sb, items) => rpc(sb, "secoto_apporteur_ajouter", { p_items: items }),
   modifier: (sb, id, patch) => rpc(sb, "secoto_apporteur_modifier", { p_id: id, p_patch: patch }),
   retirer: (sb, id) => rpc(sb, "secoto_apporteur_retirer", { p_id: id }),
+  // SECOTO 195 : Kbis / attestation d'assurance d'un transporteur du carnet,
+  // et transporteur du carnet qui fait une course (bon de mission).
+  carnetDocument: (sb, id, kind, file, path, operation) => rpc(sb, "secoto_apporteur_carnet_document", {
+    p_id: id, p_kind: kind, p_file_name: file.name, p_file_path: path,
+    p_mime_type: file.type, p_size_bytes: file.size, p_idempotency_key: operation,
+  }),
+  executant: (sb, missionId, carnetId) => rpc(sb, "secoto_apporteur_executant", { p_mission_id: missionId, p_carnet_id: carnetId || null }),
   inviter: (sb, id, canal) => rpc(sb, "secoto_apporteur_inviter", { p_id: id, p_canal: canal }),
   invitation: (sb, token) => rpc(sb, "secoto_invitation_apporteur", { p_token: token }),
   refuserInvitations: (sb, token) => rpc(sb, "secoto_invitation_refuser", { p_token: token }),

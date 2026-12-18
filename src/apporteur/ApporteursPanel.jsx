@@ -59,7 +59,7 @@ function Reglages({ reglages, onSaved }) {
   );
 }
 
-const TYPES_DOC = { kbis_siren: "Kbis / SIRENE", assurance_rc_pro: "Assurance RC pro", piece_identite: "Pièce d'identité", autre: "Autre" };
+const TYPES_DOC = { kbis_siren: "Kbis / SIRENE", assurance_rc_pro: "Assurance RC pro", piece_identite: "Pièce d'identité", autre: "Autre", carnet_kbis: "Kbis d'un transporteur du carnet", carnet_assurance: "Assurance d'un transporteur du carnet" };
 const STATUTS_DOC = { uploaded: "À vérifier", validated: "Validé", rejected: "Refusé" };
 
 function DetailsApporteur({ id, onChange }) {
