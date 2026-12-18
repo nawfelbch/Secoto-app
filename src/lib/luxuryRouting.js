@@ -33,6 +33,23 @@ export function missionRoutingKey(mission = {}) {
   return category === "luxury" ? "closed_luxury" : "standard_plateau";
 }
 
+/** 194 — Type de camion plateau du transporteur (type principal, ou camion « en plus »), sinon null. */
+export function typePlateau(account = {}) {
+  const type = account?.transporterType ?? account?.transporter_type ?? null;
+  if (["vl", "pl"].includes(type)) return type;
+  const aussi = account?.aussiPlateau ?? account?.aussi_plateau ?? null;
+  return ["vl", "pl"].includes(aussi) ? aussi : null;
+}
+
+/** 194 — Le transporteur fait du plateau (type principal ou activité en plus). */
+export const faitPlateau = (account = {}) => typePlateau(account) !== null;
+
+/** 194 — Le transporteur fait du convoyage (type principal ou activité en plus). */
+export function faitConvoyage(account = {}) {
+  const type = account?.transporterType ?? account?.transporter_type ?? null;
+  return type === "convoyeur" || Boolean(account?.aussiConvoyage ?? account?.aussi_convoyage);
+}
+
 export function transporterMatchesMission(account = {}, mission = {}) {
   if (
     account.role !== "transporter"
@@ -43,14 +60,12 @@ export function transporterMatchesMission(account = {}, mission = {}) {
   }
 
   const key = missionRoutingKey(mission);
-  const transporterType =
-    account.transporterType ?? account.transporter_type ?? null;
 
   if (key === "convoyage") {
-    return transporterType === "convoyeur";
+    return faitConvoyage(account);
   }
 
-  if (!["vl", "pl"].includes(transporterType)) {
+  if (!faitPlateau(account)) {
     return false;
   }
 

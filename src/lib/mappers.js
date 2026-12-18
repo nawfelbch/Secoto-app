@@ -59,6 +59,9 @@ export function accountFromDb(row) {
     transporterType: row.transporter_type || null,
     clientType: row.client_type || null,
     receivesStandardPlateau: row.receives_standard_plateau ?? true,
+    // 194 : activités en plus du type principal (réglées par l'admin).
+    aussiConvoyage: Boolean(row.aussi_convoyage),
+    aussiPlateau: row.aussi_plateau || null,
     luxuryClosedTransportStatus:
       row.luxury_closed_transport_status || "not_requested",
     luxuryClosedTransportRequestedAt:

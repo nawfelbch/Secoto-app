@@ -29,6 +29,8 @@ export const ALLOWED_APP_SCREENS = Object.freeze([
   // Migration 184 : carnet apporteur, Admin › Apporteurs.
   "apporteur_carnet",
   "apporteurs",
+  // Migration 194 : rappel quotidien des prospects (espace Commercial).
+  "prospects",
 ]);
 
 // 2.3.6 — Retour de Klarna, Satispay… vers la feuille de paiement Stripe de

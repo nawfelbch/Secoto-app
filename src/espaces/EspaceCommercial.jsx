@@ -22,7 +22,11 @@ const ONGLETS = [
 const PROSPECT_VIDE = { id: "", societe: "", contact: "", telephone: "", email: "", besoin: "", note: "", statut: "a_contacter", prochaine_relance: "" };
 
 export default function EspaceCommercial({ embarque = false }) {
-  const [onglet, setOnglet] = useState("devis");
+  // 194 : la notification « Prospects à rappeler » ouvre directement l'onglet Pros.
+  const [onglet, setOnglet] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get("ecran") === "prospects" ? "pros" : "devis"; }
+    catch { return "devis"; }
+  });
   const [devis, setDevis] = useState(null);
   const [voirTous, setVoirTous] = useState(false);
   const [prospects, setProspects] = useState(null);

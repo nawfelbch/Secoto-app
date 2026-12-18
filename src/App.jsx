@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GarantieMission from "./ondemand/GarantieMission";
 import { supabase } from "./supabaseClient";
 import { humanizeError } from "./lib/humanError";
@@ -46,6 +46,8 @@ import {
 import {
   labelLuxuryCapacityStatus,
   labelVehicleCategory,
+  faitPlateau,
+  typePlateau,
 } from "./lib/luxuryRouting";
 import {
   getAuthRedirectUrl,
@@ -94,6 +96,8 @@ import ApporteursPanel from "./apporteur/ApporteursPanel";
 // 192 : espaces Recouvrement et Commercial, et SMS « contact du transporteur ».
 import EspaceRecouvrement from "./espaces/EspaceRecouvrement";
 import EspaceCommercial from "./espaces/EspaceCommercial";
+import ActivitesTransporteur from "./ActivitesTransporteur";
+import { activitesDepuisAdmin, filtrerTransporteurs } from "./lib/transporteursAdmin";
 import EquipePanel from "./espaces/EquipePanel";
 import SmsContactTransporteur from "./espaces/SmsContactTransporteur";
 import { LIBELLE_ROLE, equipeApi, estRoleEquipe } from "./lib/equipe";
@@ -2675,6 +2679,17 @@ export default function App() {
       }
       if (!(await isCurrentAccountLoad())) return;
       setAccount(loadedAccount);
+      // 194 : activités en plus du type principal. Lues à part : si la colonne
+      // n'existe pas encore (SQL 194 pas collé), le compte se charge quand même.
+      if (loadedAccount.role === "transporter") {
+        supabase.from("accounts").select("aussi_convoyage,aussi_plateau").eq("id", loadedAccount.id).maybeSingle()
+          .then(({ data: act, error: errAct }) => {
+            if (errAct || !act) return;
+            setAccount((prev) => (prev && prev.id === loadedAccount.id
+              ? { ...prev, aussiConvoyage: Boolean(act.aussi_convoyage), aussiPlateau: act.aussi_plateau || null }
+              : prev));
+          });
+      }
     } catch (err) {
       if (await isCurrentAccountLoad()) {
         setError(humanizeError(err, "Profil SECOTO introuvable ou bloqué par RLS."));
@@ -3068,10 +3083,23 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignedMissions, completedMissions, trackingEvents]);
 
-  const filteredTransporters = useMemo(() => {
-    if (transporterFilter === "all") return transporters;
-    return transporters.filter((t) => t.transporterType === transporterFilter);
-  }, [transporters, transporterFilter]);
+  // 194 : activités en plus du type principal, et recherche dans la liste.
+  const [activitesTransporteurs, setActivitesTransporteurs] = useState({});
+  const [transporterQuery, setTransporterQuery] = useState("");
+  const chargerActivitesTransporteurs = useCallback(async () => {
+    const { data, error: errAct } = await supabase.rpc("secoto_admin_transporteurs_activites");
+    if (!errAct && data) setActivitesTransporteurs(data);
+  }, []);
+  useEffect(() => {
+    if (account?.role !== "admin" || adminTab !== "transporters") return undefined;
+    const t = setTimeout(chargerActivitesTransporteurs, 0);
+    return () => clearTimeout(t);
+  }, [account?.role, adminTab, chargerActivitesTransporteurs]);
+
+  const filteredTransporters = useMemo(() => filtrerTransporteurs(
+    transporters.map((t) => ({ ...t, ...activitesDepuisAdmin(activitesTransporteurs[t.id]) })),
+    transporterFilter, transporterQuery,
+  ), [transporters, transporterFilter, transporterQuery, activitesTransporteurs]);
 
   const adminStats = useMemo(() => ({
     total: missions.length,
@@ -5797,12 +5825,23 @@ export default function App() {
             <section className="layout">
               <div className="panel panel-full">
                 <h2>Transporteurs inscrits</h2>
+                <label className="field" style={{ marginTop: 6 }}>
+                  <span className="sr-only">Rechercher un transporteur</span>
+                  <input
+                    type="search"
+                    inputMode="search"
+                    value={transporterQuery}
+                    onChange={(e) => setTransporterQuery(e.target.value)}
+                    placeholder="Rechercher : nom, société, ville, téléphone, e-mail…"
+                  />
+                </label>
                 <div className="tabs" style={{ marginTop: 6 }}>
                   {[{ value: "all", label: "Tous" }, ...TRANSPORTER_TYPES.map((t) => ({ value: t.value, label: t.label }))].map((f) => (
                     <button key={f.value} type="button" className={transporterFilter === f.value ? "active" : ""} onClick={() => setTransporterFilter(f.value)}>{f.label}</button>
                   ))}
                 </div>
-                {filteredTransporters.length === 0 && <p className="muted">Aucun transporteur pour ce filtre.</p>}
+                <p className="muted" style={{ margin: "6px 0" }}>{filteredTransporters.length} transporteur{filteredTransporters.length > 1 ? "s" : ""}</p>
+                {filteredTransporters.length === 0 && <p className="muted">Aucun transporteur pour cette recherche.</p>}
                 <div className="cards">
                   {filteredTransporters.map((transporter) => {
                     const transporterDocs = getDocumentsForAccount(transporter.id);
@@ -5814,6 +5853,11 @@ export default function App() {
                         </div>
                         <h3>{transporter.fullName || "Transporteur sans nom"}</h3>
                         <div style={{ margin: "6px 0 4px" }}><TransporterTypeBadge type={transporter.transporterType} /></div>
+                        <ActivitesTransporteur
+                          key={`${transporter.id}-${transporter.transporterType}-${transporter.aussiConvoyage}-${transporter.aussiPlateau}-${transporter.apporteur}`}
+                          transporteur={transporter}
+                          onEnregistre={async () => { await chargerActivitesTransporteurs(); await loadAllData(account, { silent: true }); }}
+                        />
                         {rattachements[transporter.id] && (
                           <p className="muted" style={{ margin: "0 0 6px" }}>
                             {rattachements[transporter.id].role === "owner" ? "Gérant de " : "Chauffeur chez "}
@@ -6201,7 +6245,7 @@ export default function App() {
               <OffersPanel
                 autresMissions={missionsSurCandidature()}
                 focusOfferId={focusOfferId}
-                paiementDirect={Boolean(flags.plateau_paiement_direct) && ["vl", "pl"].includes(account?.transporterType || account?.transporter_type)}
+                paiementDirect={Boolean(flags.plateau_paiement_direct) && faitPlateau(account)}
                 onOpenBank={() => setTransporterTab("bank")}
                 onOpenMission={(missionId) => {
                   setFocusOfferId(null);
@@ -6215,7 +6259,7 @@ export default function App() {
 
           {transporterTab === "disponibilite" && (
             <section className="layout">
-              <DispatchPreferencesPanel transporterType={account.transporterType} />
+              <DispatchPreferencesPanel transporterType={typePlateau(account) || account.transporterType} />
             </section>
           )}
 
@@ -6273,7 +6317,7 @@ export default function App() {
             <section className="layout">
               <ConnectPayoutsPanel />
               {/* 074 : paiement direct des missions plateau (transporteurs VL/PL). */}
-              {["vl", "pl"].includes(account?.transporterType || account?.transporter_type) && <PaiementDirectPanel />}
+              {faitPlateau(account) && <PaiementDirectPanel />}
               <BankAccountPanel account={account} />
             </section>
           )}
@@ -6340,7 +6384,7 @@ export default function App() {
                         <p><strong>Ville :</strong> {account.city || "Non renseignée"}</p>
                         <p><strong>Statut :</strong> {labelStatus(account.status)}</p>
                         <p><strong>Vérifié :</strong> {account.isVerified ? "Oui" : "Non"}</p>
-                        {["vl", "pl"].includes(account.transporterType) && (
+                        {faitPlateau(account) && (
                           <>
                             <p><strong>Plateau standard :</strong> {account.receivesStandardPlateau ? "Activé" : "Désactivé"}</p>
                             <p><strong>Camion fermé premium :</strong> {labelLuxuryCapacityStatus(account.luxuryClosedTransportStatus)}</p>
@@ -6349,7 +6393,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {["vl", "pl"].includes(account.transporterType) && (
+                    {faitPlateau(account) && (
                       <TransportPreferencesPanel
                         key={[
                           account.id,

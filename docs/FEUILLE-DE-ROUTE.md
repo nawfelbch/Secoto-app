@@ -32,16 +32,7 @@ Ce qu'il reste vraiment à construire. On retire chaque chantier une fois fait o
 
 ---
 
-## 2. Admin › Transporteurs
-
-- **Barre de recherche** (nom, société, ville, téléphone) : la liste est trop longue pour s'y retrouver.
-- **Gérer les activités d'un transporteur** depuis sa fiche : convoyage, plateau ou apporteur, plusieurs à la fois.
-
-## 3. Prix
+## 2. Prix
 
 - **Barème du convoyage** à revoir : trop cher sur les longues distances (exemple : Laval → Montpellier, ramené à la main à 1 €/km).
 - **Simulateur du site vitrine** (secoto-transport.fr) : prix faux pour un départ de l'étranger (exemple : Cologne → Condren, 998 € au lieu de 536 €).
-
-## 4. Commercial
-
-- **Rappels des prospects en notification push** : aujourd'hui, ils s'affichent seulement dans l'app.
