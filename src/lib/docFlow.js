@@ -17,6 +17,7 @@ import { supabase } from '../supabaseClient';
 import devisTpl from '../../templates/devis.html?raw';
 import bonMissionTpl from '../../templates/bon-de-mission.html?raw';
 import factureTpl from '../../templates/facture.html?raw';
+import { enregistrerPdf } from './pdfDocument';
 
 export const DOC_LABEL = {
   devis: 'Devis',
@@ -164,17 +165,13 @@ function escapeHtml(s) {
   ));
 }
 
-/** Telechargement du document (fichier HTML autonome, imprimable en PDF). */
-export function downloadDocument(doc) {
+/**
+ * Telechargement du document en VRAI PDF (SECOTO 195). Avant : un fichier
+ * .html qui s'ouvrait comme du texte sur iPhone. Dans l'app, le PDF passe par
+ * la feuille de partage du telephone.
+ */
+export async function downloadDocument(doc) {
   const html = withSignature(doc);
   if (!html) throw new Error('Document indisponible.');
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${doc.numero || DOC_LABEL[doc.docType] || 'document'}.html`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return enregistrerPdf(html, doc.numero || DOC_LABEL[doc.docType] || 'document', DOC_LABEL[doc.docType] || 'Document SECOTO');
 }

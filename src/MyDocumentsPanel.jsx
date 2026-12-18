@@ -86,8 +86,9 @@ export default function MyDocumentsPanel({
     }
   }
 
-  function onDownload(doc) {
-    try { downloadDocument(doc); }
+  async function onDownload(doc) {
+    setError("");
+    try { await downloadDocument(doc); }
     catch (e) { setError(humanizeError(e, "Telechargement impossible.")); }
   }
 

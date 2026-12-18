@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
+import { supabase } from "./supabaseClient";
+import { enregistrerPdf } from "./lib/pdfDocument";
 import { isNativePlatform } from "./platform/runtime";
+import { transporteurPourDocument } from "./lib/transporteurDocument";
 import {
   renderDevisHtml,
   renderBonMissionHtml,
@@ -77,7 +78,30 @@ export default function DocumentModal({ kind, mission, transporter = {}, onClose
     address: transporter.address || "",
     siret: transporter.siret || "",
     phone: transporter.phone || "",
+    assurance: transporter.assurance || "",
   }));
+  const [pdfEnCours, setPdfEnCours] = useState(false);
+
+  // SECOTO 195 : pour un bon de mission, la base fournit le transporteur qui
+  // fait VRAIMENT la course (transporteur du carnet de l'apporteur s'il y en
+  // a un), avec son SIRET, son adresse et son assurance. Les champs déjà
+  // remplis à la main ne sont jamais écrasés.
+  useEffect(() => {
+    if (kind !== "bon" || !mission?.id) return undefined;
+    let actif = true;
+    supabase.rpc("secoto_transporteur_documents", { p_mission_id: mission.id }).then(({ data, error }) => {
+      if (!actif || error || !data) return;
+      const base = transporteurPourDocument(data);
+      setTr((p) => ({
+        name: base.source === "carnet" ? base.name || p.name : p.name || base.name,
+        address: p.address && base.source !== "carnet" ? p.address : base.address || p.address,
+        siret: p.siret || base.siret,
+        phone: base.source === "carnet" ? base.phone || p.phone : p.phone || base.phone,
+        assurance: p.assurance || base.assurance,
+      }));
+    });
+    return () => { actif = false; };
+  }, [kind, mission?.id]);
 
   const [numbering, setNumbering] = useState(false);
   const [numError, setNumError] = useState("");
@@ -134,37 +158,26 @@ export default function DocumentModal({ kind, mission, transporter = {}, onClose
     }
   }, [kind, draft, opts, tr]);
 
-  const fileName = `${opts.numero || DOC_PREFIX[kind]}.html`;
 
-  // L'app iPhone / Android n'a ni impression ni gestionnaire de téléchargement :
-  // le document passe par la feuille de partage du téléphone (Enregistrer dans
-  // Fichiers, Imprimer, Mail, WhatsApp…).
-  async function partagerFichier() {
-    // App native : fichier écrit dans le cache du téléphone, puis feuille de
-    // partage iOS / Android.
+  // SECOTO 195 : « Télécharger » produit un VRAI fichier PDF (avant : un
+  // fichier .html qui s'ouvrait comme du texte sur iPhone). Dans l'app, le PDF
+  // passe par la feuille de partage (Fichiers, WhatsApp, Mail, Imprimer…).
+  async function exporterPdf() {
+    if (!html || pdfEnCours) return;
+    setSortieInfo(""); setPdfEnCours(true);
     try {
-      const { uri } = await Filesystem.writeFile({ path: fileName, data: html, directory: Directory.Cache, encoding: Encoding.UTF8 });
-      await Share.share({ title: TITLES[kind], url: uri, dialogTitle: TITLES[kind] });
-      return true;
+      const r = await enregistrerPdf(html, opts.numero || DOC_PREFIX[kind], TITLES[kind]);
+      if (r === "telecharge") setSortieInfo("PDF téléchargé.");
     } catch (e) {
-      if (/cancel/i.test(String(e?.message || ""))) return true;
+      setSortieInfo(`PDF impossible : ${e?.message || "réessayez"}.`);
+    } finally {
+      setPdfEnCours(false);
     }
-    const file = new File([html], fileName, { type: "text/html" });
-    if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: TITLES[kind] });
-        return true;
-      } catch (e) {
-        if (e?.name === "AbortError") return true;
-      }
-    }
-    setSortieInfo("Impression et téléchargement indisponibles dans l’application : ouvrez app.secoto-transport.fr dans Safari ou sur un ordinateur, puis ce document.");
-    return false;
   }
 
   function handlePrint() {
     setSortieInfo("");
-    if (isNativePlatform()) { partagerFichier(); return; }
+    if (isNativePlatform()) { exporterPdf(); return; }
     const frame = document.getElementById("secoto-doc-frame");
     try {
       // Cadre « allow-modals allow-same-origin » : print() est permis, aucun
@@ -172,24 +185,11 @@ export default function DocumentModal({ kind, mission, transporter = {}, onClose
       frame.contentWindow.focus();
       frame.contentWindow.print();
     } catch {
-      setSortieInfo("Impression impossible dans ce navigateur : utilisez « Télécharger », puis imprimez le fichier.");
+      setSortieInfo("Impression impossible dans ce navigateur : utilisez « Télécharger le PDF ».");
     }
   }
 
-  function handleDownload() {
-    if (!html) return;
-    setSortieInfo("");
-    if (isNativePlatform()) { partagerFichier(); return; }
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-  }
+  function handleDownload() { exporterPdf(); }
 
   async function handleOfficialNumber() {
     setNumbering(true); setNumError("");
@@ -265,6 +265,9 @@ export default function DocumentModal({ kind, mission, transporter = {}, onClose
                   <Row label="Transporteur — téléphone">
                     <input value={tr.phone} onChange={(e) => setTrField("phone", e.target.value)} />
                   </Row>
+                  <Row label="Transporteur — assurance RC">
+                    <input value={tr.assurance} onChange={(e) => setTrField("assurance", e.target.value)} placeholder="Compagnie · police n°" />
+                  </Row>
                   <Row label="Contact au départ">
                     <input value={opts.contactDepart} onChange={(e) => setOpt("contactDepart", e.target.value)} />
                   </Row>
@@ -328,7 +331,7 @@ export default function DocumentModal({ kind, mission, transporter = {}, onClose
         <footer className="doc-modal-foot">
           <button type="button" className="btn ghost" onClick={onClose}>Fermer</button>
           <div className="actions-row" style={{ marginTop: 0, flexWrap: "wrap" }}>
-            <button type="button" className="btn ghost" onClick={handleDownload} disabled={!html}>Télécharger</button>
+            <button type="button" className="btn ghost" onClick={handleDownload} disabled={!html || pdfEnCours}>{pdfEnCours ? "PDF en cours…" : "Télécharger le PDF"}</button>
             <button type="button" className="btn primary" onClick={handlePrint} disabled={!html}>Imprimer / PDF</button>
           </div>
         </footer>

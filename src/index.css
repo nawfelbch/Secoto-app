@@ -2197,3 +2197,12 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
   .eq-actions { grid-template-columns: repeat(4, 1fr); }
   .eq-barre { left: 50%; right: auto; transform: translateX(-50%); width: min(760px, 100%); border-radius: 16px 16px 0 0; border: 1px solid var(--border); }
 }
+
+/* SECOTO 195 — infos documents du carnet et transporteur qui fait la course */
+.apporteur-docs { margin-top: 10px; }
+.apporteur-docs > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.apporteur-docs .form-grid { margin: 8px 0; }
+.apporteur-piece { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.apporteur-piece > span { flex: 1 1 100%; }
+.executant-carnet { display: grid; gap: 8px; }
+.executant-carnet select, .executant-carnet .btn { width: 100%; min-height: 44px; }

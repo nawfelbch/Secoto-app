@@ -30,6 +30,8 @@
     "@capacitor/status-bar": "^8.0.3",
     "@netlify/aws-lambda-compat": "^1.0.2",
     "@supabase/supabase-js": "^2.107.0",
+    "html2canvas": "1.4.1",
+    "jspdf": "2.5.2",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "3.11.174",
     "react": "^19.2.6",

@@ -10,6 +10,7 @@ import ConnectPayoutsPanel from "../ondemand/ConnectPayoutsPanel";
 import MissionsApporteur from "./MissionsApporteur";
 import CreerMissionApporteur from "./CreerMissionApporteur";
 import DocumentsApporteur from "./DocumentsApporteur";
+import DocumentsCarnet from "./DocumentsCarnet";
 
 // ============================================================================
 // SECOTO 184 — Espace apporteur d'affaires : carnet de transporteurs, ajout
@@ -165,6 +166,7 @@ function LigneCarnet({ c, onChange, onMessage }) {
         {c.email ? ` · ${c.email}` : ""}
         {c.siret ? ` · SIRET ${c.siret}` : ""}
       </p>
+      <DocumentsCarnet c={c} onChange={onChange} onMessage={onMessage} />
       {c.rattache_jusqu_au && (
         <p className="muted">Rattaché à vous jusqu'au {new Date(c.rattache_jusqu_au).toLocaleDateString("fr-FR")}</p>
       )}

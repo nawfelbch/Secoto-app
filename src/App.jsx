@@ -92,6 +92,7 @@ import ClientsPanel from "./ClientsPanel";
 import ClientsProsPanel from "./ClientsProsPanel";
 // 184 : espace apporteur d'affaires.
 import EspaceApporteur from "./apporteur/EspaceApporteur";
+import ExecutantCarnet from "./apporteur/ExecutantCarnet";
 import ApporteursPanel from "./apporteur/ApporteursPanel";
 // 192 : espaces Recouvrement et Commercial, et SMS « contact du transporteur ».
 import EspaceRecouvrement from "./espaces/EspaceRecouvrement";
@@ -6205,6 +6206,7 @@ export default function App() {
                             <h3>{mission.fromCity || "Départ"} → {mission.toCity || "Arrivée"}</h3>
                             <PublicMissionInfo mission={mission} />
                             <PrivateMissionInfo mission={mission} pricingView="transporter" relation={Boolean(flags.mise_en_relation_v2)} />
+                            {activiteApporteur && <ExecutantCarnet mission={mission} />}
                             <div className="actions-row">
                               <button
                                 className="btn ghost small"
