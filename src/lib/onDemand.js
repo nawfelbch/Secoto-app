@@ -185,6 +185,9 @@ export async function adressesEtrangeres(q, { signal } = {}) {
 }
 
 export const featureFlags = () => rpc("secoto_feature_flags", {});
+// 196 : onglet « Trouver » de l'espace Commercial (Google Places, en direct).
+export const chercherProspects = (categorie, ville, page) =>
+  callFunction("places-prospects", { categorie, ville, page: page || undefined });
 // 100 : page d'accueil publique — le règlement à l'arrivée est-il ouvert ?
 // Fonction absente (base pas encore migrée) ou réseau coupé : textes habituels.
 export async function reglementArriveeActif() {

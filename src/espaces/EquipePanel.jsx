@@ -28,11 +28,15 @@ export default function EquipePanel() {
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [occupe, setOccupe] = useState(false);
+  // 197 : clients pros rattachés aux commerciaux (6 mois).
+  const [clients, setClients] = useState(null);
+  const [rattache, setRattache] = useState({ email: "", commercial: "" });
 
   const charger = useCallback(async () => {
     try {
-      const r = await api.admin();
+      const [r, cl] = await Promise.all([api.admin(), api.clientsCommerciaux().catch(() => null)]);
       setD(r);
+      setClients(cl);
       setPct(String(r?.reglages?.commission_commercial_pct ?? 10));
       setDelai(String(r?.reglages?.sans_transporteur_delai_h ?? 24));
       setPctRec(String(r?.reglages?.commission_recouvrement_pct ?? 10));
@@ -109,6 +113,44 @@ export default function EquipePanel() {
           </label>
           <button className="btn primary eq-gros" type="submit" disabled={occupe}>Enregistrer</button>
         </form>
+
+        <h2>Clients des commerciaux (6 mois)</h2>
+        <p className="muted eq-aide">Chaque course livrée d'un client pro rattaché rapporte au commercial sa commission sur la marge SECOTO, pendant 6 mois. Le rattachement se fait tout seul quand il convertit un devis ; ici, vous pouvez rattacher un client trouvé par l'onglet « Trouver ».</p>
+        <form className="eq-form" onSubmit={(e) => {
+          e.preventDefault();
+          if (!rattache.commercial) { setErreur("Choisissez le commercial."); return; }
+          action(() => api.rattacherClient(rattache.email, rattache.commercial), "Client rattaché pour 6 mois.").then(() => setRattache({ email: "", commercial: rattache.commercial }));
+        }}>
+          <label className="field"><span>E-mail du compte client pro</span>
+            <input type="email" required value={rattache.email} onChange={(e) => setRattache({ ...rattache, email: e.target.value })} />
+          </label>
+          <label className="field"><span>Commercial</span>
+            <select value={rattache.commercial} onChange={(e) => setRattache({ ...rattache, commercial: e.target.value })}>
+              <option value="">Choisir…</option>
+              {(d?.membres || []).filter((m) => m.role === "commercial").map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
+            </select>
+          </label>
+          <button className="btn primary eq-gros" type="submit" disabled={occupe}>Rattacher</button>
+        </form>
+        {clients && clients.length === 0 && <p className="muted">Aucun client rattaché.</p>}
+        <ul className="eq-liste">
+          {(clients || []).map((c) => (
+            <li key={c.client_id} className="eq-carte">
+              <div className="eq-carte-haut">
+                <span className={`eq-badge ${c.actif ? "eq-badge-validee" : "eq-badge-annulee"}`}>{c.actif ? "Actif" : "Terminé"}</span>
+                <span className="eq-ref">{c.actif ? "Jusqu'au " : "Fini le "}{dateCourte(c.fin)}</span>
+              </div>
+              <div className="eq-carte-ligne">
+                <strong className="eq-client">{c.client}</strong>
+                <span className="eq-detail">{c.commercial}</span>
+              </div>
+              <div className="eq-actions">
+                <button type="button" className="btn ghost eq-gros" disabled={occupe}
+                  onClick={() => action(() => api.detacherClient(c.client_id), "Client détaché.")}>Détacher</button>
+              </div>
+            </li>
+          ))}
+        </ul>
 
         <h2>Commissions du commercial</h2>
         {d && d.commissions.length === 0 && <p className="muted">Aucune commission.</p>}
