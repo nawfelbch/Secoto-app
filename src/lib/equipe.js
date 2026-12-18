@@ -180,6 +180,11 @@ export function equipeApi(supabase) {
     proposerTransporteur: (cible, id, nom, tel, prixCents, note) => rpc(supabase, "secoto_commercial_proposer_transporteur",
       { p_cible: cible, p_id: id, p_nom: nom, p_tel: tel || null, p_prix_cents: prixCents, p_note: note || null }),
     mesCommissions: () => rpc(supabase, "secoto_commercial_mes_commissions"),
+    // 197 : clients pros rattachés au commercial pendant 6 mois.
+    mesClients: () => rpc(supabase, "secoto_commercial_mes_clients"),
+    clientsCommerciaux: () => rpc(supabase, "secoto_admin_commercial_clients"),
+    rattacherClient: (email, commercialId) => rpc(supabase, "secoto_admin_commercial_client_rattacher", { p_email: email, p_commercial_id: commercialId }),
+    detacherClient: (clientId) => rpc(supabase, "secoto_admin_commercial_client_detacher", { p_client_id: clientId }),
     admin: () => rpc(supabase, "secoto_admin_equipe"),
     donner: (email, role) => rpc(supabase, "secoto_admin_equipe_donner", { p_email: email, p_role: role }),
     retirer: (id) => rpc(supabase, "secoto_admin_equipe_retirer", { p_account_id: id }),

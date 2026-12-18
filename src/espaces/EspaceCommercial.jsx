@@ -38,6 +38,7 @@ export default function EspaceCommercial({ embarque = false }) {
   const [prospects, setProspects] = useState(null);
   const [missions, setMissions] = useState(null);
   const [commissions, setCommissions] = useState(null);
+  const [mesClients, setMesClients] = useState(null);
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [feuille, setFeuille] = useState(null);
@@ -52,8 +53,9 @@ export default function EspaceCommercial({ embarque = false }) {
   const [cherche, setCherche] = useState(false);
 
   const charger = useCallback(async () => {
-    const res = await Promise.allSettled([api.devisAbandonnes(), api.prospects(), api.sansTransporteur(), api.mesCommissions()]);
-    const [d, p, m, c] = res;
+    const res = await Promise.allSettled([api.devisAbandonnes(), api.prospects(), api.sansTransporteur(), api.mesCommissions(), api.mesClients()]);
+    const [d, p, m, c, cl] = res;
+    if (cl.status === "fulfilled") setMesClients(cl.value || []);
     if (d.status === "fulfilled") setDevis(d.value || []);
     if (p.status === "fulfilled") setProspects(p.value || []);
     if (m.status === "fulfilled") setMissions(m.value || []);
@@ -250,7 +252,7 @@ export default function EspaceCommercial({ embarque = false }) {
 
       {onglet === "commissions" && (<>
         <div className="eq-entete"><h2>Mes commissions</h2></div>
-        <p className="muted eq-aide">{commissions?.pct != null ? `${String(commissions.pct).replace(".", ",")} % de la marge SECOTO` : "Pourcentage de la marge SECOTO"} sur chaque devis que vous convertissez.</p>
+        <p className="muted eq-aide">{commissions?.pct != null ? `${String(commissions.pct).replace(".", ",")} % de la marge SECOTO` : "Pourcentage de la marge SECOTO"} sur chaque course de vos clients pros pendant 6 mois, à partir du devis que vous convertissez.</p>
         <div className="eq-grille eq-grille-3">
           {["en_attente", "validee", "payee"].map((s) => (
             <div key={s} className="eq-mini">
@@ -259,6 +261,23 @@ export default function EspaceCommercial({ embarque = false }) {
             </div>
           ))}
         </div>
+        {mesClients && mesClients.length > 0 && (<>
+          <h3>Mes clients pros</h3>
+          <ul className="eq-liste">
+            {mesClients.map((cl, i) => (
+              <li key={`${cl.societe}-${i}`} className="eq-carte">
+                <div className="eq-carte-haut">
+                  <span className={`eq-badge ${cl.actif ? "eq-badge-validee" : "eq-badge-annulee"}`}>{cl.actif ? "Actif" : "Terminé"}</span>
+                  <span className="eq-ref">{cl.actif ? "Jusqu'au " : "Fini le "}{dateCourte(cl.fin)}</span>
+                </div>
+                <div className="eq-carte-ligne">
+                  <strong className="eq-client">{cl.societe}</strong>
+                  <span className="eq-detail">{Number(cl.courses) || 0} course(s)</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>)}
         {commissions && commissions.lignes.length === 0 && <p className="muted eq-vide">Pas encore de commission. Convertissez un devis abandonné !</p>}
         <ul className="eq-liste">
           {(commissions?.lignes || []).map((c) => (
