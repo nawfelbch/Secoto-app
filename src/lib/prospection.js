@@ -84,7 +84,7 @@ export function speechAppel(categorie, societe) {
   const nom = String(societe || "").trim() || "votre entreprise";
   return [
     { titre: "Accroche", texte: `Bonjour, je suis [votre prénom], de SECOTO. Je pourrais parler à ${c.interlocuteur}, chez ${nom} ?` },
-    { titre: "Qui on est", texte: "SECOTO, c'est une plateforme de transport de véhicules : plateau, porte-voitures ou convoyage par chauffeur, partout en France. Vous avez le prix tout de suite en ligne, vous réservez en deux minutes, et la course est confiée à un transporteur validé par SECOTO." },
+    { titre: "Qui on est", texte: "SECOTO, c'est une plateforme qui vous trouve un transporteur validé pour vos véhicules : plateau, porte-voitures ou convoyage par chauffeur, partout en France. SECOTO ne transporte pas elle-même : vous avez le prix tout de suite en ligne, vous réservez en deux minutes, et un transporteur partenaire validé par SECOTO fait la course." },
     { titre: "Pour vous", texte: `Pour vous, ça sert surtout à ${c.besoin}.` },
     { titre: "Question", texte: c.question },
     { titre: "Proposition", texte: "Je vous envoie le lien par SMS ou par e-mail ? Vous verrez vos prix en direct, sans engagement. Le jour où vous en avez besoin, c'est prêt." },
@@ -101,7 +101,7 @@ export const speechEnTexte = (categorie, societe) =>
 /** SMS envoyé après l'appel (signature d'équipe, jamais un prénom). */
 export function smsApresAppel(societe) {
   const nom = String(societe || "").trim();
-  return `Bonjour${nom ? ` ${nom}` : ""}, suite à notre appel, voici le lien SECOTO pour voir vos prix de transport de véhicules en direct et réserver en deux minutes : ${LIEN_APP}\nL'Équipe SECOTO`;
+  return `Bonjour${nom ? ` ${nom}` : ""}, suite à notre appel, voici le lien SECOTO pour voir en direct vos prix de transport de véhicules par nos transporteurs partenaires et réserver en deux minutes : ${LIEN_APP}\nL'Équipe SECOTO`;
 }
 
 /** Pré-remplissage de la fiche « Nouveau prospect » depuis une entreprise trouvée. */
