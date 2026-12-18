@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GarantieMission from "./ondemand/GarantieMission";
 import { supabase } from "./supabaseClient";
+import CommandeRecherche from "./admin/CommandeRecherche";
 import { humanizeError } from "./lib/humanError";
 import {
   emptyMissionForm,
@@ -5772,6 +5773,7 @@ export default function App() {
                             {c.partner_pay_cents != null ? ` · part transporteur ${formatCents(c.partner_pay_cents)}` : ""}
                             {c.offers ? ` · ${c.offers.sent || 0} propositions en cours` : ""}
                           </p>
+                          <CommandeRecherche orderId={c.id} onAttribuee={(r) => { if (r === "confirmee") setCommandesEnRecherche((l) => l.filter((x) => x.id !== c.id)); }} />
                           <div className="actions-row">
                             <button className="btn ghost small" type="button" onClick={() => setAdminTab("ondemand")}>Ouvrir dans « À la demande »</button>
                           </div>

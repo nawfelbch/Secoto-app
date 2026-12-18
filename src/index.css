@@ -2206,3 +2206,10 @@ body:has(.cookies-bandeau) .landing-public { padding-bottom: 76px; }
 .apporteur-piece > span { flex: 1 1 100%; }
 .executant-carnet { display: grid; gap: 8px; }
 .executant-carnet select, .executant-carnet .btn { width: 100%; min-height: 44px; }
+
+/* 199 : attribution manuelle d'une commande (admin, Publiées) */
+.commande-recherche { display: grid; gap: 6px; margin: 8px 0; }
+.commande-recherche p { margin: 0; overflow-wrap: anywhere; }
+.commande-attribution { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.commande-attribution input, .commande-attribution select { width: 100%; min-height: 44px; }
+.commande-attribution .btn { min-height: 44px; }
